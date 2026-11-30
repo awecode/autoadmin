@@ -48,8 +48,12 @@ export interface FieldSpec {
   rules?: Rules
   options?: Option[]
   defaultValue?: unknown
+  /** Attributes for the field wrapper (UFormField), mainly its width in the form, e.g. `{ class: 'md:w-1/2' }`. */
   fieldAttrs?: Record<string, any>
+  /** Attributes and props for the input component (UInput, USelectMenu, the rich text editor, …), e.g. `placeholder`. */
   inputAttrs?: Record<string, any>
+  /** 'relation-many' fields only: list the selected items one per line below the dropdown. */
+  selectedList?: boolean
   help?: string
   hint?: string
   description?: string

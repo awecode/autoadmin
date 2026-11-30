@@ -141,15 +141,8 @@ const selectMenuItems = computed(() => {
 })
 
 const relationManySelectedList = computed(() =>
-  props.field.type === 'relation-many' && !!props.field.fieldAttrs?.selectedList,
+  props.field.type === 'relation-many' && !!props.field.selectedList,
 )
-
-const formFieldAttrs = computed(() => {
-  if (!props.field.fieldAttrs)
-    return undefined
-  const { selectedList, ...attrs } = props.field.fieldAttrs
-  return Object.keys(attrs).length ? attrs : undefined
-})
 
 const searchTerm = ref('')
 const isMenuOpen = ref(false)
@@ -283,7 +276,7 @@ async function openRelationModal(mode: 'create' | 'update', lookupValue?: string
     :label="field.label"
     :name="field.name"
     :required="field.required"
-    v-bind="formFieldAttrs"
+    v-bind="field.fieldAttrs"
   >
     <!-- Error slot with error message transformation -->
     <template #error="{ error }">

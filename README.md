@@ -262,10 +262,13 @@ interface FieldSpec {
   label?: string
   // The UI component type to use for this field
   type: FieldType
-  // HTML attributes to apply to the field's wrapper element (Nuxt UI's UFormField)
+  // Attributes for the field's wrapper (Nuxt UI's UFormField), mainly its width in the form, e.g. { class: 'md:w-1/2' }
   fieldAttrs?: Record<string, any>
-  // HTML attributes to apply directly to the form input element (Nuxt UI's UInput, UCheckbox, etc.)
+  // Attributes and props for the input component (Nuxt UI's UInput, USelectMenu, the rich text editor, the uploader, etc.),
+  // e.g. placeholder, rows, or rich text options like disabledHeadingLevels
   inputAttrs?: Record<string, any>
+  // 'relation-many' fields only: list the selected items one per line below the dropdown
+  selectedList?: boolean
   // Help text displayed below the input.
   help?: string
   // Description for form field
@@ -746,14 +749,14 @@ export default defineNitroPlugin(() => {
 
 This will render a multi-select component on the `posts` form, allowing you to associate multiple tags with a post.
 
-For long labels or many selections, enable a per-line selected list with `fieldAttrs.selectedList` on the relation field (field name is `___<relationName>___<columnName>`, e.g. `___tags___tagId`):
+For long labels or many selections, enable a per-line selected list with `selectedList` on the relation field (field name is `___<relationName>___<columnName>`, e.g. `___tags___tagId`):
 
 ```ts
 registry.register(posts, {
   m2m: { tags: postsToTags },
   fields: [{
     name: '___tags___tagId',
-    fieldAttrs: { selectedList: true },
+    selectedList: true,
   }],
 })
 ```
