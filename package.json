@@ -2,6 +2,7 @@
   "name": "nuxt-autoadmin",
   "type": "module",
   "version": "0.1.0",
+  "packageManager": "pnpm@10.34.9",
   "license": "MIT",
   "homepage": "https://github.com/awecode/autoadmin#readme",
   "imports": {
