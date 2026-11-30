@@ -134,8 +134,9 @@ export function createJsonStorageRepository(
     })
   }
 
+  // GitHub paths are repo-relative even with a leading `/`, so resolve them under jsonLocalRoot
   return new LocalJsonRepository({
-    absolutePath: resolveLocalJsonAdminPath(storage.path),
+    absolutePath: resolveLocalJsonAdminPath(storage.path.replace(/^\/+/, '')),
     defaultIfMissing: defaultParsedForKind(resourceKind),
   })
 }
