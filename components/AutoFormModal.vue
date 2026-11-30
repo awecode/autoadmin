@@ -43,9 +43,20 @@ const title = props.mode === 'create' ? `${listTitle} > Create` : `${listTitle} 
 
 <template>
   <UModal class="max-w-2xl overflow-y-auto border border-neutral-500 rounded-lg p-8" :description="title" :title="title">
-    <template #content>
-      <div class="text-lg font-bold mb-8">
-        {{ title }}
+    <template #content="{ close }">
+      <div class="flex items-start justify-between gap-4 mb-8">
+        <div class="text-lg font-bold">
+          {{ title }}
+        </div>
+        <!-- Small screens leave little room outside the modal to tap, so offer an explicit close -->
+        <UButton
+          aria-label="Close"
+          class="-mt-1 -mr-2 shrink-0"
+          color="neutral"
+          icon="i-lucide-x"
+          variant="ghost"
+          @click="close"
+        />
       </div>
       <AutoForm
         v-if="formSpec"
