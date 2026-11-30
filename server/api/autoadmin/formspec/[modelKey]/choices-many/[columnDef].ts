@@ -2,6 +2,7 @@ import { getLabelColumnFromModel, getModelConfig } from '#layers/autoadmin/serve
 import { colKey } from '#layers/autoadmin/server/utils/drizzle'
 import { parseM2mRelations } from '#layers/autoadmin/server/utils/relation'
 import { assertAnyRoleAccessAllowed } from '#layers/autoadmin/server/utils/roleHelpers'
+import { getTableColumns } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
   const modelKey = getRouterParam(event, 'modelKey')
@@ -43,11 +44,10 @@ export default defineEventHandler(async (event) => {
     })
   }
   const db = await useAdminDb()
-  const choices = []
-  const rows = await db.select().from(relation.otherTable)
-  choices.push(...rows.map(row => ({
-    label: row[getLabelColumnFromModel(relation.otherTable)],
-    value: row[colKey(relation.otherForeignColumn)],
-  })))
-  return choices
+  const columns = getTableColumns(relation.otherTable)
+  // Only the label and value columns: full rows can be very large (e.g. article bodies).
+  return db.select({
+    label: columns[getLabelColumnFromModel(relation.otherTable)]!,
+    value: columns[colKey(relation.otherForeignColumn)]!,
+  }).from(relation.otherTable)
 })

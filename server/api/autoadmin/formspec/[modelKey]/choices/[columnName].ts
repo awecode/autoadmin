@@ -2,6 +2,7 @@ import { getLabelColumnFromModel, getModelConfig } from '#layers/autoadmin/serve
 import { colKey } from '#layers/autoadmin/server/utils/drizzle'
 import { getTableForeignKeysByColumn } from '#layers/autoadmin/server/utils/relation'
 import { assertAnyRoleAccessAllowed } from '#layers/autoadmin/server/utils/roleHelpers'
+import { getTableColumns } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
   const modelKey = getRouterParam(event, 'modelKey')
@@ -30,12 +31,12 @@ export default defineEventHandler(async (event) => {
   const db = await useAdminDb()
   const choices = []
   for (const relation of relations) {
-    // TODO only select colKey(foreignColumn) and labelField
-    const rows = await db.select().from(relation.foreignTable)
-    choices.push(...rows.map(row => ({
-      label: row[getLabelColumnFromModel(relation.foreignTable)],
-      value: row[colKey(relation.foreignColumn)],
-    })))
+    const columns = getTableColumns(relation.foreignTable)
+    const rows = await db.select({
+      label: columns[getLabelColumnFromModel(relation.foreignTable)]!,
+      value: columns[colKey(relation.foreignColumn)]!,
+    }).from(relation.foreignTable)
+    choices.push(...rows)
   }
   return choices
 })

@@ -1,5 +1,6 @@
 import { getLabelColumnFromModel, getModelConfig } from '#layers/autoadmin/server/utils/autoadmin'
 import { assertAnyRoleAccessAllowed } from '#layers/autoadmin/server/utils/roleHelpers'
+import { getTableColumns } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
   const modelKey = getRouterParam(event, 'modelKey')
@@ -40,11 +41,9 @@ export default defineEventHandler(async (event) => {
     })
   }
   const db = await useAdminDb()
-  const choices = []
-  const rows = await db.select().from(relation)
-  choices.push(...rows.map(row => ({
-    label: row[getLabelColumnFromModel(relation)],
-    value: row[columnName],
-  })))
-  return choices
+  const columns = getTableColumns(relation)
+  return db.select({
+    label: columns[getLabelColumnFromModel(relation)]!,
+    value: columns[columnName]!,
+  }).from(relation)
 })
