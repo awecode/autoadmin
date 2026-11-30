@@ -140,6 +140,12 @@ const selectMenuItems = computed(() => {
   return [...selected, ...loadedItems.value.filter(item => !selectedKeys.has(String(item.value)))]
 })
 
+// Inputs are capped at max-w-2xl unless the field's class asks for w-full (also md:w-full etc.)
+const fullWidthInput = computed(() => {
+  const cls = props.field.fieldAttrs?.class
+  return typeof cls === 'string' && /(?:^|\s)(?:[\w-]+:)*w-full(?:\s|$)/.test(cls)
+})
+
 const relationManySelectedList = computed(() =>
   props.field.type === 'relation-many' && !!props.field.selectedList,
 )
@@ -289,7 +295,7 @@ async function openRelationModal(mode: 'create' | 'update', lookupValue?: string
     </template>
 
     <template #default>
-      <div :class="field.fieldAttrs?.class?.includes('w-full') ? field.fieldAttrs.class : 'max-w-2xl'">
+      <div :class="fullWidthInput ? 'w-full' : 'max-w-2xl'">
         <!-- Relation (single select) -->
         <div v-if="field.type === 'relation'" class="flex items-center">
           <USelectMenu
