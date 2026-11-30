@@ -268,8 +268,11 @@ function onFileDrop(event: DragEvent) {
     }
   }
 }
-function dragOverHandler(event: Event) {
+function dragOverHandler(event: DragEvent) {
   event.preventDefault()
+  // Show the "not allowed" cursor when dragging a file over a read-only field
+  if (props.readonly && event.dataTransfer)
+    event.dataTransfer.dropEffect = 'none'
 }
 
 const extension = computed(() => {
@@ -350,7 +353,8 @@ function replaceFile() {
 
 <template>
   <div
-    class="relative grid h-28 w-full cursor-pointer place-content-center border border-dashed group"
+    class="relative grid h-28 w-full place-content-center border group"
+    :class="readonly ? 'cursor-default border-default bg-elevated/50' : 'cursor-pointer border-dashed'"
     :ondragover="dragOverHandler"
     :ondrop="onFileDrop"
     @click="onClick"
@@ -507,7 +511,10 @@ function replaceFile() {
       </div>
     </div>
     <div v-else class="flex items-center gap-4 text-xl md:text-3xl">
-      <span class="text-sm text-muted">{{ placeholder }}</span>
+      <span class="flex items-center gap-1.5 text-sm text-muted">
+        <UIcon v-if="readonly" class="size-4 shrink-0 text-dimmed" name="i-lucide-lock" />
+        {{ placeholder }}
+      </span>
     </div>
 
     <!-- Preview Dialog -->
