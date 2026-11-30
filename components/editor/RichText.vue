@@ -14,7 +14,7 @@ import EditorTablePopover from './EditorTablePopover.vue'
 import { Embed } from './Embed'
 import { Figure } from './Figure'
 import { handleFiles } from './FileUpload'
-import { isInsideMediaText, MediaText, mediaTextToolbarItems } from './MediaText'
+import { MediaText, mediaTextToolbarItems } from './MediaText'
 import { tableToolbarItems } from './TableToolbar'
 
 const props = defineProps<{
@@ -479,8 +479,7 @@ const suggestionItems: EditorSuggestionMenuItem[][] = [[{
       :should-show="({ editor, view, state }) => {
         if (!view.hasFocus())
           return false
-        if (isInsideMediaText(editor))
-          return false
+        // Also inside media blocks, where imageToolbarItems drops the float options
         if (editor.isActive('image') && !editor.isActive('figure'))
           return true
         const sel = state.selection as { node?: { type?: { name?: string } } }
@@ -494,7 +493,11 @@ const suggestionItems: EditorSuggestionMenuItem[][] = [[{
       :editor="editor"
       :items="mediaTextToolbarItems(editor)"
       layout="bubble"
-      :should-show="({ editor, view }) => view.hasFocus() && editor.isActive('mediaText')"
+      :should-show="({ editor, view, state }) => view.hasFocus()
+        && editor.isActive('mediaText')
+        // The image toolbar shows instead while the block's image is selected
+        && !(editor.isActive('image') && !editor.isActive('figure'))
+        && (state.selection as { node?: { type?: { name?: string } } })?.node?.type?.name !== 'figure'"
     />
 
     <UEditorToolbar
