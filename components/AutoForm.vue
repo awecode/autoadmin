@@ -124,6 +124,10 @@ function handleError(error: Error) {
 const router = useRouter()
 
 async function performSave() {
+  // A second click or Enter during validation would otherwise save (and create) twice
+  if (loading.value) {
+    return
+  }
   if (pendingUploads.value > 0) {
     toast.add({ title: 'Please wait', description: 'File uploads are still in progress.', color: 'warning' })
     return
