@@ -8,7 +8,7 @@ import { getAuditFieldMeta } from '../../utils/auditFieldMeta'
 import { getModelConfig } from '../../utils/autoadmin'
 import { buildBaseWhereContext, whereWithBaseWhere } from '../../utils/baseWhere'
 import { useAdminDb } from '../../utils/db'
-import { useAdminRegistry } from '../../utils/registry'
+import { resolveAbsoluteUrl, useAdminRegistry } from '../../utils/registry'
 import { assertRoleAccessAllowed, getAllowedActions } from '../../utils/roleHelpers'
 import { parseAutoadminRoute } from '../../utils/router'
 import { eq } from 'drizzle-orm'
@@ -71,6 +71,7 @@ export default defineEventHandler(async (event) => {
           const auditedLookup = row.lookupValue
           let objectPath: { name: string, params: { modelKey: string, lookupValue: string } } | undefined
           let viewOnSiteUrl: string | undefined
+          let viewOnSiteLabel: string | undefined
           if (auditedLookup != null && auditedLookup !== '') {
             const auditedCfg = useAdminRegistry().get(auditedModelKey)
             if (auditedCfg) {
@@ -102,9 +103,10 @@ export default defineEventHandler(async (event) => {
                   const records = await query.limit(1)
                   const record = records[0]
                   if (record) {
-                    const url = auditedCfg.getAbsoluteUrl(record)
-                    if (url) {
-                      viewOnSiteUrl = url
+                    const link = resolveAbsoluteUrl(auditedCfg, record)
+                    if (link) {
+                      viewOnSiteUrl = link.url
+                      viewOnSiteLabel = link.label
                     }
                   }
                 }
@@ -119,6 +121,7 @@ export default defineEventHandler(async (event) => {
             fieldMeta: getAuditFieldMeta(auditedModelKey),
             objectPath,
             viewOnSiteUrl,
+            viewOnSiteLabel,
           }
         }
         return row

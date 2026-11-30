@@ -77,7 +77,7 @@ const backText = formSpec.canList ? `Back to ${formSpec.listTitle}` : 'Back to D
         color="neutral"
         variant="outline"
         icon="i-lucide-external-link"
-        label="View on site"
+        :label="formSpec.viewOnSiteLabel || 'View on site'"
         :to="formSpec.viewOnSiteUrl"
         target="_blank"
         external

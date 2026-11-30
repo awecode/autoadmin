@@ -150,6 +150,8 @@ export interface AuditLogEntry {
   } | null
   /** Public URL from the audited model's `getAbsoluteUrl`, when available. */
   viewOnSiteUrl?: string | null
+  /** Button label for `viewOnSiteUrl`; defaults to "View on site". */
+  viewOnSiteLabel?: string | null
 }
 
 export interface AuditDiffSegment {

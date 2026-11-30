@@ -101,6 +101,8 @@ export interface FormSpec<T extends Table = Table> {
   }
   /** Public site URL for this record (from `getAbsoluteUrl`). */
   viewOnSiteUrl?: string
+  /** Button label for `viewOnSiteUrl`; defaults to "View on site". */
+  viewOnSiteLabel?: string
 }
 
 export function zodToFormSpec(schema: ZodObject<Record<string, ZodType>>): FormSpec {

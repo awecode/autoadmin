@@ -208,7 +208,7 @@ const leftoverMeta = computed(() => {
                 color="neutral"
                 variant="outline"
                 icon="i-lucide-external-link"
-                label="View on site"
+                :label="entry.viewOnSiteLabel || 'View on site'"
                 :to="entry.viewOnSiteUrl"
                 target="_blank"
                 external

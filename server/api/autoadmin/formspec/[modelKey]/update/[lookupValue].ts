@@ -4,7 +4,7 @@ import { isModelAuditEnabled, isOwnedAuditTable } from '#layers/autoadmin/server
 import { isDateOnlyColumn, isDateTimeColumn, isSQLiteTimestampColumn } from '#layers/autoadmin/server/utils/dialect'
 import { useDefinedFields, zodToFormSpec } from '#layers/autoadmin/server/utils/form'
 import { useMetadataOnFormSpec } from '#layers/autoadmin/server/utils/metadata'
-import { useAdminRegistry } from '#layers/autoadmin/server/utils/registry'
+import { resolveAbsoluteUrl, useAdminRegistry } from '#layers/autoadmin/server/utils/registry'
 import { addForeignKeysToFormSpec, addM2mRelationsToFormSpec, addO2mRelationsToFormSpec, getTableForeignKeys, parseM2mRelations } from '#layers/autoadmin/server/utils/relation'
 import { assertRoleAccessAllowed, getAllowedActions } from '#layers/autoadmin/server/utils/roleHelpers'
 import { encodeAutoadminListFilters } from '#layers/autoadmin/utils/autoadmin'
@@ -153,9 +153,10 @@ export default defineEventHandler(async (event) => {
     const rows = await db.select().from(cfg.model).where(eq(cfg.lookupColumn, lookupValue)).limit(1)
     const record = rows[0]
     if (record) {
-      const url = cfg.getAbsoluteUrl(record)
-      if (url) {
-        specWithMetadata.viewOnSiteUrl = url
+      const link = resolveAbsoluteUrl(cfg, record)
+      if (link) {
+        specWithMetadata.viewOnSiteUrl = link.url
+        specWithMetadata.viewOnSiteLabel = link.label
       }
     }
   }

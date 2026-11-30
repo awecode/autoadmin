@@ -247,8 +247,9 @@ export interface AdminModelOptions<T extends Table = Table, C extends CustomSele
   /**
    * Public URL for a record.
    * Return a path or absolute URL; omit / return empty to hide the button.
+   * Return `{ url, label }` to rename the button for that record (e.g. "Preview" for drafts).
    */
-  getAbsoluteUrl?: (record: InferSelectModel<T>) => string | null | undefined
+  getAbsoluteUrl?: (record: InferSelectModel<T>) => AbsoluteUrl | null | undefined
 }
 
 // AdminModelConfig is the config available in the registry after processing AdminModelOptions
@@ -284,7 +285,25 @@ export interface AdminModelConfig<T extends Table = Table, C extends CustomSelec
   /** Resolved from `AdminModelOptions.audit`. */
   audit?: AuditModelConfig
   /** Public URL builder for “View on site” on update forms. */
-  getAbsoluteUrl?: (record: InferSelectModel<T>) => string | null | undefined
+  getAbsoluteUrl?: (record: InferSelectModel<T>) => AbsoluteUrl | null | undefined
+}
+
+/** A public URL, optionally with its own button label. */
+export type AbsoluteUrl = string | { url: string, label?: string }
+
+/** Resolve `getAbsoluteUrl` for a record; undefined hides the button. */
+export function resolveAbsoluteUrl<T extends Table>(
+  cfg: Pick<AdminModelConfig<T>, 'getAbsoluteUrl'>,
+  record: InferSelectModel<T>,
+): { url: string, label?: string } | undefined {
+  const result = cfg.getAbsoluteUrl?.(record)
+  if (!result) {
+    return undefined
+  }
+  if (typeof result === 'string') {
+    return { url: result }
+  }
+  return result.url ? result : undefined
 }
 
 function getStaticDefaultOptions() {
