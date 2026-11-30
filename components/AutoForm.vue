@@ -182,7 +182,7 @@ onUnmounted(() => {
         <AutoFormField
           v-if="!fieldConditionHolds(field.hiddenWhen, state)"
           v-model="state[field.name]"
-          :disabled="fieldConditionHolds(field.disabledWhen, state)"
+          :disabled="fieldConditionHolds(field.disabledWhen, state) || !!field.disabledOn?.includes(mode)"
           :field="field"
           :form="form"
         />

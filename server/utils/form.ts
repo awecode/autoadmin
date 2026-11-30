@@ -48,6 +48,8 @@ export interface FieldSpec {
   readonly?: boolean
   /** Disables the field while the condition holds. Its value is kept and still submitted. */
   disabledWhen?: FieldCondition
+  /** Disables the field in these form modes, e.g. ['create'] to allow editing only after creation. */
+  disabledOn?: ('create' | 'update')[]
   /** Hides the field while the condition holds. Its value is kept and still submitted. */
   hiddenWhen?: FieldCondition
   /** Configuration for file/image upload fields. Only applicable when type is 'file' or 'image' */

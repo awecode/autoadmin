@@ -289,6 +289,8 @@ interface FieldSpec {
   options?: (string | number | { label?: string, value: string | number, count?: number })[]
   // Disables the field while another field's value matches; see Conditional Fields
   disabledWhen?: FieldCondition
+  // Disables the field in these form modes; see Conditional Fields
+  disabledOn?: ('create' | 'update')[]
   // Hides the field while another field's value matches; see Conditional Fields
   hiddenWhen?: FieldCondition
 }
@@ -381,6 +383,8 @@ registry.register(notifications, {
 ```
 
 A disabled or hidden field keeps its value, and the value is still submitted. Validate the combination on the server too, such as in a `create.before` hook.
+
+To disable a field in one form mode instead, use `disabledOn`. For example, `disabledOn: ['create']` lets a field be edited only after the record is created.
 
 ## List View Configuration
 
