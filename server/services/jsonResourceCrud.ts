@@ -4,6 +4,7 @@ import type { AutoadminRequestContext } from '#layers/autoadmin/server/utils/reg
 import type { AutoadminAllowedActions } from '#layers/autoadmin/server/utils/roleHelpers'
 import type { ZodObject, ZodType } from 'zod'
 import { genericPaginationQuerySchema } from '#layers/autoadmin/server/utils/drizzle'
+import { maybeEmitJsonAudit } from '#layers/autoadmin/server/utils/jsonAudit'
 import { applyJsonArrayBaseWhere, assertJsonLookupsInBaseWhere, buildJsonArrayBaseWhereContext } from '#layers/autoadmin/server/utils/jsonBaseWhere'
 import { JSON_ARRAY_ROW_ID, JSON_OBJECT_LOOKUP } from '#layers/autoadmin/server/utils/jsonResourceRegistry'
 import { createJsonStorageRepository } from '#layers/autoadmin/server/utils/jsonStorage/factory'
@@ -465,7 +466,11 @@ async function writeArrayWithRetry(
   })
 }
 
-export async function createJsonArrayRecord(cfg: JsonArrayResourceConfig, data: any) {
+export async function createJsonArrayRecord(
+  cfg: JsonArrayResourceConfig,
+  data: any,
+  requestCtx?: AutoadminRequestContext,
+) {
   if (!cfg.create.enabled) {
     throw createError({ statusCode: 404, statusMessage: 'Create is disabled for this resource.' })
   }
@@ -488,6 +493,14 @@ export async function createJsonArrayRecord(cfg: JsonArrayResourceConfig, data: 
     created = validated
     return [...rows, validated]
   }, 'create row')
+
+  await maybeEmitJsonAudit({
+    cfg,
+    action: 'create',
+    requestCtx,
+    lookupValue: created?.[cfg.idField],
+    afterRecord: created,
+  })
 
   return {
     success: true,
@@ -513,6 +526,7 @@ export async function updateJsonArrayRecord(
     buildJsonArrayBaseWhereContext(cfg, 'update', requestCtx, { lookupValue: decoded }),
     [decoded],
   )
+  let previous: Record<string, any> | undefined
   let updated: Record<string, any> | undefined
 
   await writeArrayWithRetry(cfg, (rows) => {
@@ -526,6 +540,7 @@ export async function updateJsonArrayRecord(
     const input = typeof data === 'object' && data !== null ? { ...data } : {}
     delete input[cfg.idField]
     const preprocessed = preprocessDates(cfg.elementSchema, input)
+    previous = rows[idx]
     const merged = { ...rows[idx], ...preprocessed }
     if (String(merged[cfg.idField]) !== decoded) {
       throw createError({
@@ -540,6 +555,15 @@ export async function updateJsonArrayRecord(
     next[idx] = validated
     return next
   }, `update ${decoded}`)
+
+  await maybeEmitJsonAudit({
+    cfg,
+    action: 'update',
+    requestCtx,
+    lookupValue: decoded,
+    beforeRecord: previous,
+    afterRecord: updated,
+  })
 
   return {
     success: true,
@@ -565,7 +589,19 @@ export async function deleteJsonArrayRecord(
     [decoded],
   )
 
-  await writeArrayWithRetry(cfg, rows => rows.filter(r => String(r[cfg.idField]) !== decoded), `delete ${decoded}`)
+  let removed: Record<string, any> | undefined
+  await writeArrayWithRetry(cfg, (rows) => {
+    removed = rows.find(r => String(r[cfg.idField]) === decoded)
+    return rows.filter(r => String(r[cfg.idField]) !== decoded)
+  }, `delete ${decoded}`)
+
+  await maybeEmitJsonAudit({
+    cfg,
+    action: 'delete',
+    requestCtx,
+    lookupValue: decoded,
+    beforeRecord: removed,
+  })
 
   return {
     success: true,
@@ -591,6 +627,13 @@ export async function bulkDeleteJsonArrayRecords(
   const remove = new Set(rowLookups.map(v => String(v)))
 
   await writeArrayWithRetry(cfg, rows => rows.filter(r => !remove.has(String(r[cfg.idField]))), `bulk delete (${rowLookups.length})`)
+
+  await maybeEmitJsonAudit({
+    cfg,
+    action: 'bulkDelete',
+    requestCtx,
+    meta: { lookupValues: [...remove] },
+  })
 
   return {
     success: true,
@@ -625,7 +668,12 @@ export async function getJsonObjectDetail(cfg: JsonObjectResourceConfig, lookupV
   return data
 }
 
-export async function updateJsonObjectRecord(cfg: JsonObjectResourceConfig, lookupValue: string, data: any) {
+export async function updateJsonObjectRecord(
+  cfg: JsonObjectResourceConfig,
+  lookupValue: string,
+  data: any,
+  requestCtx?: AutoadminRequestContext,
+) {
   if (!cfg.update.enabled) {
     throw createError({ statusCode: 404, statusMessage: 'Update is disabled for this resource.' })
   }
@@ -644,10 +692,24 @@ export async function updateJsonObjectRecord(cfg: JsonObjectResourceConfig, look
     jsonStorageSourceHint(cfg.storage),
   )
   const result = validated
+  let previous: Record<string, any> | undefined
   await writeJsonStorageWithRetry(repo, {
-    mutator: () => validated,
+    mutator: (parsed) => {
+      previous = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? parsed as Record<string, any>
+        : undefined
+      return validated
+    },
     bodyUtf8: formatJsonFileBody,
     message: `${cfg.commitMessagePrefix}update object`,
+  })
+  await maybeEmitJsonAudit({
+    cfg,
+    action: 'update',
+    requestCtx,
+    lookupValue: JSON_OBJECT_LOOKUP,
+    beforeRecord: previous,
+    afterRecord: result,
   })
   return {
     success: true,

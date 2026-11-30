@@ -33,6 +33,7 @@ export default defineNitroPlugin(() => {
 
 - Set `enabled: true` to audit all models by default, or set `audit: true` / options on individual models.
 - Use `audit: false` in model-specific admin registration to opt the model out when global enable is on.
+- JSON admin resources are audited too, with the same `audit` option on `register`. Their entries use the type `json:<key>` (for example `json:ads`), so they never clash with a database model of the same name. Object resources use the lookup `__root__`.
 - The list/detail admin UI is registered automatically unless `ui: false`.
 - Open a row with **View** to open the read-only detail page (`/admin/audit-logs/detail/:id`).
 
@@ -66,7 +67,7 @@ By default, `event.context.auth.user` is read for saving as the audit log's acto
 
 The detail page shows action, actor, and related metadata, plus field-level before/after diffs with type-aware formatting and colored highlights where they help. When allowed, an **Edit** button opens that record’s update form.
 
-On update forms for audited models, a **History** button opens the audit log list filtered to that record.
+On update forms for audited models and JSON resources, a **History** button opens the audit log list filtered to that record.
 
 ## Notes
 

@@ -50,7 +50,7 @@ const auditedModelLabel = computed(() => {
   if (!auditEntry.value) {
     return ''
   }
-  return labelForModelKey(auditEntry.value.modelKey, meta.value?.drizzle)
+  return auditEntry.value.modelLabel || labelForModelKey(auditEntry.value.modelKey, meta.value?.drizzle)
 })
 
 const heading = computed(() => {

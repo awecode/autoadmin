@@ -60,6 +60,17 @@ useHead({
       <h1 class="text-3xl font-bold">
         Edit {{ formSpec.listTitle }}
       </h1>
+
+      <div class="flex-1" />
+
+      <UButton
+        v-if="formSpec.historyPath"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-history"
+        label="History"
+        :to="formSpec.historyPath"
+      />
     </div>
 
     <AutoForm

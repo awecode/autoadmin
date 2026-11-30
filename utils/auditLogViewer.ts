@@ -146,8 +146,10 @@ export interface AuditLogEntry {
   /** Update form for the audited record when the user can edit it. */
   objectPath?: {
     name: string
-    params: { modelKey: string, lookupValue: string }
+    params: Record<string, string>
   } | null
+  /** Label of the audited model or JSON resource, when the server knows it. */
+  modelLabel?: string | null
   /** Public URL from the audited model's `getAbsoluteUrl`, when available. */
   viewOnSiteUrl?: string | null
   /** Button label for `viewOnSiteUrl`; defaults to "View on site". */

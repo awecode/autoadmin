@@ -62,7 +62,7 @@ export default defineEventHandler(async (event) => {
       if (!body) {
         throw createError({ statusCode: 400, statusMessage: 'Request body is required.' })
       }
-      return await createJsonArrayRecord(cfg, body)
+      return await createJsonArrayRecord(cfg, body, requestCtx)
     }
     case 'detail': {
       if (!parsed.lookupValue) {
@@ -83,7 +83,7 @@ export default defineEventHandler(async (event) => {
       if (cfg.kind === 'array') {
         return await updateJsonArrayRecord(cfg, parsed.lookupValue, body, requestCtx)
       }
-      return await updateJsonObjectRecord(cfg, parsed.lookupValue, body)
+      return await updateJsonObjectRecord(cfg, parsed.lookupValue, body, requestCtx)
     }
     case 'delete': {
       if (!parsed.lookupValue) {

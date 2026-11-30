@@ -1,6 +1,5 @@
-import type { AdminModelConfig, AutoadminRequestContext } from '#layers/autoadmin/server/utils/registry'
-import type { Table } from 'drizzle-orm'
-import type { AuditAction, AuditChanges } from './audit'
+import type { AutoadminRequestContext } from '#layers/autoadmin/server/utils/registry'
+import type { AuditAction, AuditChanges, AuditModelConfig } from './audit'
 import {
   diffAuditRecords,
   emitAuditEvent,
@@ -10,8 +9,9 @@ import {
   sanitizeAuditRecord,
 } from './audit'
 
-export async function maybeEmitModelAudit<T extends Table>(options: {
-  cfg: AdminModelConfig<T>
+export async function maybeEmitModelAudit(options: {
+  /** A registered model, or any keyed resource with an `audit` setting (e.g. a JSON resource). */
+  cfg: { key: string, audit?: AuditModelConfig }
   action: AuditAction
   requestCtx?: AutoadminRequestContext
   lookupValue?: string | number

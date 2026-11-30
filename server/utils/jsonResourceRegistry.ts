@@ -1,3 +1,4 @@
+import type { AuditModelConfig } from '#layers/autoadmin/server/utils/audit'
 import type { FieldSpec } from '#layers/autoadmin/server/utils/form'
 import type { JsonStorageConfig } from '#layers/autoadmin/server/utils/jsonStorage/factory'
 import type { JsonStorageRegisterDiscriminated } from '#layers/autoadmin/server/utils/jsonStorage/normalizeRegisterStorage'
@@ -83,6 +84,11 @@ export interface RegisterJsonObjectResourceInput {
    * Role allowlists: `string[]` or an object for per-action roles.
    */
   roles?: string[] | AutoadminRolesConfig
+  /**
+   * Audit logging for this resource, like `audit` on database models.
+   * Omit to inherit `configureAudit({ enabled: true })`; `false` opts out.
+   */
+  audit?: AuditModelConfig
 }
 
 export interface RegisterJsonArrayResourceInput {
@@ -114,6 +120,11 @@ export interface RegisterJsonArrayResourceInput {
    */
   roles?: string[] | AutoadminRolesConfig
   /**
+   * Audit logging for this resource, like `audit` on database models.
+   * Omit to inherit `configureAudit({ enabled: true })`; `false` opts out.
+   */
+  audit?: AuditModelConfig
+  /**
    * In-memory row filter for list/detail/update/delete (not create).
    * Receives all rows from the file; return the subset visible for `ctx.action`.
    */
@@ -137,6 +148,7 @@ export interface JsonObjectResourceConfig {
   apiPrefix: string
   /** Normalized from `RegisterJsonObjectResourceInput.roles` (array → `{ full }`). */
   roles?: AutoadminRolesConfig
+  audit?: AuditModelConfig
 }
 
 export interface JsonArrayResourceConfig {
@@ -170,6 +182,7 @@ export interface JsonArrayResourceConfig {
   apiPrefix: string
   /** Normalized from `RegisterJsonArrayResourceInput.roles` (array → `{ full }`). */
   roles?: AutoadminRolesConfig
+  audit?: AuditModelConfig
   baseWhere?: JsonArrayBaseWhereFn
 }
 
@@ -249,6 +262,7 @@ function defaultObjectConfig(
     warnOnUnsavedChanges: input.warnOnUnsavedChanges ?? false,
     apiPrefix,
     roles: normalizeAutoadminRolesInput(input.roles),
+    audit: input.audit,
   }
 }
 
@@ -343,6 +357,7 @@ function defaultArrayConfig(
     apiPrefix,
     roles: normalizeAutoadminRolesInput(input.roles),
     baseWhere: input.baseWhere,
+    audit: input.audit,
   }
 }
 

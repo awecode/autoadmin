@@ -71,6 +71,17 @@ const backText = formSpec.canList ? `Back to ${formSpec.listTitle}` : 'Back to C
       <h1 class="text-3xl font-bold">
         Update {{ formSpec.labelString ?? lookupValue }}
       </h1>
+
+      <div class="flex-1" />
+
+      <UButton
+        v-if="formSpec.historyPath"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-history"
+        label="History"
+        :to="formSpec.historyPath"
+      />
     </div>
 
     <AutoForm

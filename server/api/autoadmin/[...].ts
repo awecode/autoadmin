@@ -8,6 +8,8 @@ import { getAuditFieldMeta } from '../../utils/auditFieldMeta'
 import { getModelConfig } from '../../utils/autoadmin'
 import { buildBaseWhereContext, whereWithBaseWhere } from '../../utils/baseWhere'
 import { useAdminDb } from '../../utils/db'
+import { getJsonAuditFieldMeta, jsonResourceKeyFromAuditModelKey } from '../../utils/jsonAudit'
+import { useJsonResourceRegistry } from '../../utils/jsonResourceRegistry'
 import { resolveAbsoluteUrl, useAdminRegistry } from '../../utils/registry'
 import { assertRoleAccessAllowed, getAllowedActions } from '../../utils/roleHelpers'
 import { parseAutoadminRoute } from '../../utils/router'
@@ -69,6 +71,24 @@ export default defineEventHandler(async (event) => {
         if (isOwnedAuditTable(cfg.model) && row && typeof row === 'object' && 'modelKey' in row && row.modelKey) {
           const auditedModelKey = String(row.modelKey)
           const auditedLookup = row.lookupValue
+          const jsonResourceKey = jsonResourceKeyFromAuditModelKey(auditedModelKey)
+          if (jsonResourceKey !== undefined) {
+            const jsonCfg = useJsonResourceRegistry().get(jsonResourceKey)
+            let objectPath: { name: string, params: Record<string, string> } | undefined
+            // A deleted row has no form to open
+            const exists = row.action !== 'delete'
+            if (exists && jsonCfg?.update.enabled && getAllowedActions(event, { roles: jsonCfg.roles }).update && auditedLookup) {
+              objectPath = jsonCfg.kind === 'object'
+                ? { name: 'jsonadmin-object-edit', params: { modelKey: jsonCfg.key } }
+                : { name: 'jsonadmin-array-update', params: { modelKey: jsonCfg.key, lookupValue: String(auditedLookup) } }
+            }
+            return {
+              ...row,
+              modelLabel: jsonCfg?.label,
+              fieldMeta: jsonCfg ? getJsonAuditFieldMeta(jsonCfg) : {},
+              objectPath,
+            }
+          }
           let objectPath: { name: string, params: { modelKey: string, lookupValue: string } } | undefined
           let viewOnSiteUrl: string | undefined
           let viewOnSiteLabel: string | undefined

@@ -15,6 +15,8 @@ import { defu } from 'defu'
 import { eq, getTableColumns, getTableName } from 'drizzle-orm'
 import { createInsertSchema } from 'drizzle-zod'
 import { getAuditConfig, configureAudit as setAuditConfig } from './audit'
+import { jsonResourceKeyFromAuditModelKey } from './jsonAudit'
+import { useJsonResourceRegistry } from './jsonResourceRegistry'
 import { assertValidListOrdering } from './listOrdering'
 import { getTableMetadata } from './metadata'
 import { normalizeAutoadminRolesInput } from './roleHelpers'
@@ -511,6 +513,10 @@ export function useAdminRegistry() {
           {
             field: async function modelLabel(_db: AdminDbType, row: InferSelectModel<T>) {
               const key = String((row as { modelKey?: string }).modelKey ?? '')
+              const jsonKey = jsonResourceKeyFromAuditModelKey(key)
+              if (jsonKey !== undefined) {
+                return useJsonResourceRegistry().get(jsonKey)?.label ?? toTitleCase(jsonKey.replace(/-/g, ' '))
+              }
               const registered = getRegistry().get(key) as AdminModelConfig | undefined
               return registered?.label ?? toTitleCase(key.replace(/-/g, ' '))
             },

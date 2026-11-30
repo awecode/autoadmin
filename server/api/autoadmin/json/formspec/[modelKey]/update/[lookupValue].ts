@@ -1,3 +1,4 @@
+import { jsonAuditHistoryPath } from '../../../../../../utils/jsonAudit'
 import { buildJsonArrayUpdateFormSpec, buildJsonObjectUpdateFormSpec } from '../../../../../../utils/jsonFormSpec'
 import { JSON_OBJECT_LOOKUP, useJsonResourceRegistry } from '../../../../../../utils/jsonResourceRegistry'
 import { assertRoleAccessAllowed, getAllowedActions } from '../../../../../../utils/roleHelpers'
@@ -20,6 +21,7 @@ export default defineEventHandler(async (event) => {
     }
     const spec = await buildJsonArrayUpdateFormSpec(cfg, modelKey, lookupValue, { event })
     spec.canList = getAllowedActions(event, { roles: cfg.roles }).list
+    spec.historyPath = jsonAuditHistoryPath(event, cfg, decodeURIComponent(lookupValue))
     return { spec }
   }
   if (lookupValue !== JSON_OBJECT_LOOKUP) {
@@ -32,5 +34,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Update is disabled for this resource.' })
   }
   const spec = await buildJsonObjectUpdateFormSpec(cfg, modelKey)
+  spec.historyPath = jsonAuditHistoryPath(event, cfg, JSON_OBJECT_LOOKUP)
   return { spec }
 })
