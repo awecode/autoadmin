@@ -27,7 +27,10 @@
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.57",
+    "@nuxt/fonts": "^0.14.0",
+    "@nuxt/icon": "^2.2.1",
     "@nuxt/ui": "^4.5.1",
+    "@nuxtjs/color-mode": "^3.5.2",
     "@peculiar/webcrypto": "^1.5.0",
     "@tailwindcss/typography": "^0.5.16",
     "@tiptap/extension-file-handler": "^3.20.1",
