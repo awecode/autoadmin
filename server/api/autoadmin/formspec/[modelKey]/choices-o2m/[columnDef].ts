@@ -1,5 +1,5 @@
 import { getModelConfig } from '#layers/autoadmin/server/utils/autoadmin'
-import { queryChoices } from '#layers/autoadmin/server/utils/choices'
+import { findRelationChoices, queryChoices } from '#layers/autoadmin/server/utils/choices'
 import { assertAnyRoleAccessAllowed } from '#layers/autoadmin/server/utils/roleHelpers'
 
 export default defineEventHandler(async (event) => {
@@ -40,5 +40,6 @@ export default defineEventHandler(async (event) => {
       statusMessage: `No relation found for column ${columnDef}.`,
     })
   }
-  return queryChoices(event, relation, columnName)
+  // The form field is named ___o2m___<relation>___<column>
+  return queryChoices(event, relation, columnName, findRelationChoices(cfg, `___o2m___${relationName}___${columnName}`))
 })

@@ -1,5 +1,6 @@
 import type { AdminModelConfig, FieldType } from '#layers/autoadmin/server/utils/registry'
-import type { Table } from 'drizzle-orm'
+import type { AnyColumn, SQL, Table } from 'drizzle-orm'
+import type { H3Event } from 'h3'
 import type { ZodObject, ZodType } from 'zod'
 import type { SzType } from 'zodex'
 import { defu } from 'defu'
@@ -29,6 +30,14 @@ export interface FieldCondition {
   notIn?: unknown[]
   /** true: holds when the value is empty; false: when it is not */
   empty?: boolean
+}
+
+/** Narrows and orders a relation field's dropdown choices, in forms and list filters. Server-only. */
+export interface RelationChoices {
+  /** Extra condition on the related table, e.g. `eq(authors.active, true)`. */
+  where?: SQL | ((ctx: { event: H3Event }) => SQL | undefined | Promise<SQL | undefined>)
+  /** Order of the choices, e.g. `asc(authors.name)`. Defaults to newest first. */
+  orderBy?: SQL | AnyColumn | (SQL | AnyColumn)[]
 }
 
 export interface FieldSpec {
@@ -61,6 +70,8 @@ export interface FieldSpec {
     /** Max size is the maximum size of the file in bytes, e.g. 1024 * 1024 for 1MB */
     maxSize?: number
   }
+  /** Relation fields only: limit and order the dropdown choices. Never sent to the browser. */
+  choices?: RelationChoices
   /** Configuration for relation fields, automatically generated */
   relationConfig?: {
     /** The endpoint to fetch the choices for the relation */
@@ -242,7 +253,8 @@ export function useDefinedFields(spec: FormSpec, cfg: AdminModelConfig) {
       }
     }
   }
-  return definedFieldSpecs
+  // `choices` holds server-side SQL and functions
+  return definedFieldSpecs.map(({ choices: _choices, ...field }) => field)
 }
 
 /** Field overrides for JSON admin. */

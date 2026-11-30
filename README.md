@@ -293,6 +293,8 @@ interface FieldSpec {
   disabledOn?: ('create' | 'update')[]
   // Hides the field while another field's value matches; see Conditional Fields
   hiddenWhen?: FieldCondition
+  // Relation fields: limit and order the dropdown choices; see Relation Dropdown Choices
+  choices?: { where?: SQL | (ctx => SQL), orderBy?: SQL | Column | (SQL | Column)[] }
 }
 ```
 
@@ -794,6 +796,39 @@ export default defineNitroPlugin(() => {
 ```
 
 This will add a dropdown selection of posts on users form.
+
+### Relation Dropdown Choices (`choices`)
+
+By default a relation dropdown offers every row of the related table, newest first. Set `choices` on the field to narrow and order them:
+
+```ts
+import { asc, eq } from 'drizzle-orm'
+
+registry.register(posts, {
+  fields: [
+    {
+      name: 'authorId',
+      choices: {
+        where: eq(users.active, true),
+        orderBy: asc(users.email),
+      },
+    },
+    {
+      // many-to-many fields use their ___<relation>___<column> name
+      name: '___tags___tagId',
+      choices: {
+        // A function receives the request, e.g. for per-user rules
+        where: ({ event }) => eq(tags.ownerId, event.context.auth.user.id),
+      },
+    },
+  ],
+})
+```
+
+- Applies to foreign key, many-to-many and one-to-many fields, and to the list filter for a foreign key.
+- `choices` can be set in `fields` or in `formFields`. It stays on the server.
+- The record's current value still shows even if it no longer matches `where`.
+- The related model's `baseWhere` is not applied to dropdowns; pass the same condition in `where` when it should be.
 
 ## Delete Configuration (`delete`)
 

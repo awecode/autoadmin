@@ -1,5 +1,5 @@
 import { getModelConfig } from '#layers/autoadmin/server/utils/autoadmin'
-import { queryChoices } from '#layers/autoadmin/server/utils/choices'
+import { findRelationChoices, queryChoices } from '#layers/autoadmin/server/utils/choices'
 import { colKey } from '#layers/autoadmin/server/utils/drizzle'
 import { parseM2mRelations } from '#layers/autoadmin/server/utils/relation'
 import { assertAnyRoleAccessAllowed } from '#layers/autoadmin/server/utils/roleHelpers'
@@ -43,5 +43,6 @@ export default defineEventHandler(async (event) => {
       statusMessage: `No relation found for column ${columnDef}.`,
     })
   }
-  return queryChoices(event, relation.otherTable, colKey(relation.otherForeignColumn))
+  // columnDef is also the form field name
+  return queryChoices(event, relation.otherTable, colKey(relation.otherForeignColumn), findRelationChoices(cfg, columnDef))
 })
