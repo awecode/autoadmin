@@ -3,7 +3,7 @@ import type { Editor } from '@tiptap/core'
 import type { ImageFloat } from './imageFloat'
 import Image from '@tiptap/extension-image'
 import { imageFloatAttribute } from './imageFloat'
-import { isInsideMediaText } from './MediaText'
+import { isInsideMediaText, mediaTextToolbarItems } from './MediaText'
 
 export const AdvancedImage = Image.extend({
   addAttributes() {
@@ -134,7 +134,7 @@ export function imageToolbarItems(editor: Editor): EditorToolbarItem[][] {
 
   const deleteItems: EditorToolbarItem[] = [{
     icon: 'i-lucide-trash',
-    tooltip: { text: 'Delete' },
+    tooltip: { text: insideMediaText ? 'Delete image' : 'Delete' },
     onClick: () => {
       const sel = getSelectedImageOrFigure(editor)
       if (sel)
@@ -142,8 +142,9 @@ export function imageToolbarItems(editor: Editor): EditorToolbarItem[][] {
     },
   }]
 
+  // One toolbar for the image and its media block, so the block actions stay reachable
   if (insideMediaText) {
-    return [actionItems, deleteItems]
+    return [actionItems, deleteItems, ...mediaTextToolbarItems(editor)]
   }
 
   const floatItems: EditorToolbarItem[] = [{
