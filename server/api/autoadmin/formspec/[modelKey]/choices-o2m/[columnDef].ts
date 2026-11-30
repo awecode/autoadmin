@@ -1,6 +1,6 @@
-import { getLabelColumnFromModel, getModelConfig } from '#layers/autoadmin/server/utils/autoadmin'
+import { getModelConfig } from '#layers/autoadmin/server/utils/autoadmin'
+import { queryChoices } from '#layers/autoadmin/server/utils/choices'
 import { assertAnyRoleAccessAllowed } from '#layers/autoadmin/server/utils/roleHelpers'
-import { getTableColumns } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
   const modelKey = getRouterParam(event, 'modelKey')
@@ -40,10 +40,5 @@ export default defineEventHandler(async (event) => {
       statusMessage: `No relation found for column ${columnDef}.`,
     })
   }
-  const db = await useAdminDb()
-  const columns = getTableColumns(relation)
-  return db.select({
-    label: columns[getLabelColumnFromModel(relation)]!,
-    value: columns[columnName]!,
-  }).from(relation)
+  return queryChoices(event, relation, columnName)
 })

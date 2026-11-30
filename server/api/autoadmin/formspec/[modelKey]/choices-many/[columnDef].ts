@@ -1,8 +1,8 @@
-import { getLabelColumnFromModel, getModelConfig } from '#layers/autoadmin/server/utils/autoadmin'
+import { getModelConfig } from '#layers/autoadmin/server/utils/autoadmin'
+import { queryChoices } from '#layers/autoadmin/server/utils/choices'
 import { colKey } from '#layers/autoadmin/server/utils/drizzle'
 import { parseM2mRelations } from '#layers/autoadmin/server/utils/relation'
 import { assertAnyRoleAccessAllowed } from '#layers/autoadmin/server/utils/roleHelpers'
-import { getTableColumns } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
   const modelKey = getRouterParam(event, 'modelKey')
@@ -43,11 +43,5 @@ export default defineEventHandler(async (event) => {
       statusMessage: `No relation found for column ${columnDef}.`,
     })
   }
-  const db = await useAdminDb()
-  const columns = getTableColumns(relation.otherTable)
-  // Only the label and value columns: full rows can be very large (e.g. article bodies).
-  return db.select({
-    label: columns[getLabelColumnFromModel(relation.otherTable)]!,
-    value: columns[colKey(relation.otherForeignColumn)]!,
-  }).from(relation.otherTable)
+  return queryChoices(event, relation.otherTable, colKey(relation.otherForeignColumn))
 })

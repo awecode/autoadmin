@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { FormSpec } from '#layers/autoadmin/server/utils/form'
+import type { FormSpec, Option } from '#layers/autoadmin/server/utils/form'
 import { normalizeOptions, sortOptionsWithSelectedFirst, transformErrorMessage } from '#layers/autoadmin/utils/form'
+import { useInfiniteScroll, watchDebounced } from '@vueuse/core'
 import { useAdminClient } from '../composables/adminClient'
 import AutoFormModal from './AutoFormModal.vue'
 
@@ -111,18 +112,32 @@ if ((props.field.type === 'datetime-local' || props.field.type === 'date') && pr
   emit('update:modelValue', new Date(props.modelValue))
 }
 
-const { data: selectMenuItemsRaw, status, execute } = await useLazyFetch<{
-  label: string
-  value: string | number
-}[]>(props.field.relationConfig?.choicesEndpoint ?? '', {
-  immediate: false,
-})
+type ChoiceItem = ReturnType<typeof normalizeOptions>[number]
+
+// Relation choices load a page at a time from the server, searched there, with more pages on scroll.
+const CHOICES_PAGE_SIZE = 50
+const choicesEndpoint = props.field.relationConfig?.choicesEndpoint
+// Without an endpoint these are the field's static options, otherwise the pages loaded so far
+const loadedItems = ref<ChoiceItem[]>(!choicesEndpoint && props.field.options ? normalizeOptions(props.field.options) : [])
+// Labels for every value seen (initial options, loaded pages, modal saves), so selected values keep theirs
+const knownItems = reactive(new Map<string, ChoiceItem>())
+for (const item of normalizeOptions(props.field.options ?? []))
+  knownItems.set(String(item.value), item)
 
 const selectMenuItems = computed(() => {
-  const items = selectMenuItemsRaw.value ? normalizeOptions(selectMenuItemsRaw.value) : []
-  if (props.field.type === 'relation-many')
-    return sortOptionsWithSelectedFirst(items, props.modelValue)
-  return items
+  if (!choicesEndpoint) {
+    return props.field.type === 'relation-many'
+      ? sortOptionsWithSelectedFirst(loadedItems.value, props.modelValue)
+      : loadedItems.value
+  }
+  const selectedValues = Array.isArray(props.modelValue)
+    ? props.modelValue
+    : (props.modelValue === null || props.modelValue === undefined || props.modelValue === '' ? [] : [props.modelValue])
+  const selectedKeys = new Set(selectedValues.map(v => String(v)))
+  const selected = selectedValues
+    .map(v => knownItems.get(String(v)))
+    .filter((item): item is ChoiceItem => !!item)
+  return [...selected, ...loadedItems.value.filter(item => !selectedKeys.has(String(item.value)))]
 })
 
 const relationManySelectedList = computed(() =>
@@ -136,24 +151,66 @@ const formFieldAttrs = computed(() => {
   return Object.keys(attrs).length ? attrs : undefined
 })
 
-if (props.field.options) {
-  selectMenuItemsRaw.value = normalizeOptions(props.field.options)
-}
-const selectFetched = ref(false)
+const searchTerm = ref('')
+const isMenuOpen = ref(false)
 const isLoadingChoices = ref(false)
+const hasMoreChoices = ref(true)
+// Search term the loaded pages belong to; undefined until the first page loads
+const loadedSearch = ref<string>()
+let choicesRequestId = 0
 
-async function onSelectMenuOpen(open: boolean) {
-  if (open && !selectFetched.value && props.field.relationConfig?.choicesEndpoint) {
-    isLoadingChoices.value = true
-    try {
-      await execute()
-      selectFetched.value = true
-    }
-    finally {
+async function loadChoices(reset: boolean) {
+  if (!choicesEndpoint)
+    return
+  const search = searchTerm.value.trim()
+  if (reset) {
+    loadedItems.value = []
+    hasMoreChoices.value = true
+  }
+  const requestId = ++choicesRequestId
+  isLoadingChoices.value = true
+  try {
+    const page = normalizeOptions(await $fetch<Option[]>(choicesEndpoint, {
+      query: { q: search || undefined, limit: CHOICES_PAGE_SIZE, offset: loadedItems.value.length },
+    }))
+    if (requestId !== choicesRequestId)
+      return
+    for (const item of page)
+      knownItems.set(String(item.value), item)
+    loadedItems.value = [...loadedItems.value, ...page]
+    hasMoreChoices.value = page.length === CHOICES_PAGE_SIZE
+    loadedSearch.value = search
+  }
+  catch {
+    if (requestId === choicesRequestId)
+      hasMoreChoices.value = false
+  }
+  finally {
+    if (requestId === choicesRequestId)
       isLoadingChoices.value = false
-    }
   }
 }
+
+function onSelectMenuOpen(open: boolean) {
+  isMenuOpen.value = open
+  if (open && loadedSearch.value !== searchTerm.value.trim())
+    loadChoices(true)
+}
+
+// The menu clears the search on close; the next open reloads for the empty search then
+watchDebounced(searchTerm, (value) => {
+  if (isMenuOpen.value && loadedSearch.value !== value.trim())
+    loadChoices(true)
+}, { debounce: 300 })
+
+const selectMenuRef = useTemplateRef<{ viewportRef?: HTMLElement | null }>('selectMenu')
+useInfiniteScroll(() => selectMenuRef.value?.viewportRef, () => loadChoices(false), {
+  distance: 200,
+  canLoadMore: () => isMenuOpen.value
+    && hasMoreChoices.value
+    && !isLoadingChoices.value
+    && loadedSearch.value === searchTerm.value.trim(),
+})
 
 const selectedRelationManyItems = computed(() => {
   if (props.field.type !== 'relation-many' || !Array.isArray(fieldValue.value))
@@ -190,11 +247,13 @@ async function openRelationModal(mode: 'create' | 'update', lookupValue?: string
           label: data[relationConfig.foreignLabelColumnName!],
           value,
         }
+        const [item] = normalizeOptions([option])
+        knownItems.set(String(value), item!)
         if (mode === 'create') {
-          selectMenuItemsRaw.value = normalizeOptions([...(selectMenuItemsRaw.value ?? []), option])
+          loadedItems.value = [...loadedItems.value, item!]
         }
-        else if (selectMenuItemsRaw.value) {
-          selectMenuItemsRaw.value = normalizeOptions(selectMenuItemsRaw.value.map(item => item.value === lookupValue ? option : item))
+        else {
+          loadedItems.value = loadedItems.value.map(existing => existing.value === lookupValue ? item! : existing)
         }
         if (props.field.type === 'relation-many') {
           // Only add the value if it's not already in the array
@@ -241,19 +300,22 @@ async function openRelationModal(mode: 'create' | 'update', lookupValue?: string
         <!-- Relation (single select) -->
         <div v-if="field.type === 'relation'" class="flex items-center">
           <USelectMenu
+            v-bind="inputAttrs"
+            ref="selectMenu"
             v-model="fieldValue"
+            v-model:search-term="searchTerm"
             trailing
             class="w-full"
             label-key="label"
             value-key="value"
-            v-bind="inputAttrs"
-            :virtualize="selectMenuItems.length > 100"
+            :ignore-filter="!!choicesEndpoint"
+            :virtualize="!!choicesEndpoint || selectMenuItems.length > 100"
             :items="selectMenuItems ?? []"
-            :loading="status === 'pending' || isLoadingChoices"
+            :loading="isLoadingChoices"
             @update:open="onSelectMenuOpen"
           >
             <template #empty>
-              {{ status === 'pending' || isLoadingChoices ? 'Loading...' : 'No data' }}
+              {{ isLoadingChoices ? 'Loading...' : 'No data' }}
             </template>
             <template #trailing>
               <ClientOnly>
@@ -293,16 +355,19 @@ async function openRelationModal(mode: 'create' | 'update', lookupValue?: string
         >
           <div class="flex items-center">
             <USelectMenu
+              v-bind="inputAttrs"
+              ref="selectMenu"
               v-model="fieldValue"
+              v-model:search-term="searchTerm"
               multiple
               trailing
               class="w-full"
               label-key="label"
               value-key="value"
-              v-bind="inputAttrs"
-              :virtualize="selectMenuItems.length > 100"
+              :ignore-filter="!!choicesEndpoint"
+              :virtualize="!!choicesEndpoint || selectMenuItems.length > 100"
               :items="selectMenuItems ?? []"
-              :loading="status === 'pending' || isLoadingChoices"
+              :loading="isLoadingChoices"
               @update:open="onSelectMenuOpen"
             >
               <template v-if="relationManySelectedList" #default="{ modelValue: selectedItems }">
@@ -315,7 +380,7 @@ async function openRelationModal(mode: 'create' | 'update', lookupValue?: string
                 </span>
               </template>
               <template #empty>
-                {{ status === 'pending' || isLoadingChoices ? 'Loading...' : 'No data' }}
+                {{ isLoadingChoices ? 'Loading...' : 'No data' }}
               </template>
               <template #trailing>
                 <ClientOnly>
