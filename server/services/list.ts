@@ -4,6 +4,7 @@ import type { AnyColumn, SQL, Table } from 'drizzle-orm'
 import { aggregateFunctions } from '#layers/autoadmin/server/utils/registry'
 import { toTitleCase } from '#layers/autoadmin/utils/string'
 import { asc, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm'
+import { createInsertSchema } from 'drizzle-zod'
 import { isOwnedAuditTable } from '../utils/audit'
 import { buildBaseWhereContext, getBaseWhereClause, mergeWhere } from '../utils/baseWhere'
 import { createDateFilterCondition, createDateRangeFilterCondition } from '../utils/dateFilter'
@@ -25,7 +26,8 @@ export async function listRecords<T extends Table>(
   const model = cfg.model
   const tableColumns = cfg.columns
   // TODO Maybe move the following two lines to registry, have it computed once instead of on each ssr
-  const columnTypes = zodToListSpec(cfg.create.schema)
+  // Column types come from the table, not `create.schema`, which may leave out or change columns
+  const columnTypes = zodToListSpec(createInsertSchema(model))
   const { columns, toJoin } = getListColumns(cfg, tableColumns, columnTypes, cfg.metadata)
   const db = await useAdminDb()
   const baseWhereCtx = buildBaseWhereContext(cfg, 'list', requestCtx, { query })

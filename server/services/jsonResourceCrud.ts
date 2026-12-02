@@ -12,7 +12,7 @@ import { formatJsonFileBody, writeJsonStorageWithRetry } from '#layers/autoadmin
 import { getZodObjectWithLenientJsonRead } from '#layers/autoadmin/server/utils/jsonZodLenientRead'
 import { zodToListSpec } from '#layers/autoadmin/server/utils/list'
 import { nextAvailableSlug, reservedSlugSet, reservedSlugsFor } from '#layers/autoadmin/server/utils/slug'
-import { unwrapZodType } from '#layers/autoadmin/server/utils/zod'
+import { parseFormData, unwrapZodType } from '#layers/autoadmin/server/utils/zod'
 import { toTitleCase } from '#layers/autoadmin/utils/string'
 import { z } from 'zod'
 import { resolveListOrdering } from '../utils/listOrdering'
@@ -480,7 +480,7 @@ export async function createJsonArrayRecord(
     const input = typeof data === 'object' && data !== null ? { ...data } : {}
     delete input[cfg.idField]
     const preprocessed = preprocessDates(cfg.elementSchema, input)
-    const validated = cfg.elementSchema.parse(preprocessed) as Record<string, any>
+    const validated = parseFormData<Record<string, any>>(cfg.elementSchema, preprocessed)
     ensureUniqueJsonSlugs(cfg, validated, rows)
     const ids = new Set(rows.map(r => String(r[cfg.idField])))
     validated[cfg.idField] = crypto.randomUUID()
@@ -548,7 +548,7 @@ export async function updateJsonArrayRecord(
         statusMessage: 'Changing the id field is not supported.',
       })
     }
-    const validated = cfg.elementSchema.parse(merged) as Record<string, any>
+    const validated = parseFormData<Record<string, any>>(cfg.elementSchema, merged)
     ensureUniqueJsonSlugs(cfg, validated, rows, decoded)
     updated = validated
     const next = [...rows]
@@ -686,11 +686,7 @@ export async function updateJsonObjectRecord(
     ? omitNullUndefinedShallow({ ...data } as Record<string, unknown>)
     : {}
   const preprocessed = preprocessDates(cfg.schema, input)
-  const validated = parseObjectSchemaOr422(
-    cfg.schema,
-    preprocessed as Record<string, unknown>,
-    jsonStorageSourceHint(cfg.storage),
-  )
+  const validated = parseFormData<Record<string, any>>(cfg.schema, preprocessed as Record<string, unknown>)
   const result = validated
   let previous: Record<string, any> | undefined
   await writeJsonStorageWithRetry(repo, {
