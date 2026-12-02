@@ -9,6 +9,7 @@ import { count, eq } from 'drizzle-orm'
 import { getLabelColumnFromModel } from './autoadmin'
 import { buildBaseWhereContext, getBaseWhereClause } from './baseWhere'
 import { colKey } from './drizzle'
+import { getLabelledOptions } from './form'
 import { getTableForeignKeysByColumn } from './relation'
 
 export type FilterType = 'boolean' | 'text' | 'date' | 'daterange' | 'relation' | 'select'
@@ -92,7 +93,10 @@ async function prepareFilter<T extends Table>(
     if (baseWhere) {
       optionQuery = optionQuery.where(baseWhere) as unknown as typeof optionQuery
     }
-    const filterOptions = options ?? await optionQuery.groupBy(column)
+    const labelledOptions = getLabelledOptions(cfg, field)
+    const filterOptions = options ?? (await optionQuery.groupBy(column)).map(option => labelledOptions
+      ? { ...option, label: labelledOptions.find(o => String(o.value) === String(option.value))?.label }
+      : option)
     return {
       field,
       label: label || toTitleCase(field),
@@ -101,7 +105,7 @@ async function prepareFilter<T extends Table>(
     }
   }
   else if (type === 'select') {
-    const filterOptions = options ?? (columnTypes[field]?.options || [])
+    const filterOptions = options ?? getLabelledOptions(cfg, field) ?? (columnTypes[field]?.options || [])
     return {
       field,
       label: label || toTitleCase(field),

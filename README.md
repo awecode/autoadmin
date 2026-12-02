@@ -312,6 +312,13 @@ The `type` property in `FieldSpec` determines which form input component is rend
 - `number`: A number input. Auto-inferred for `integer`, `real`, `numeric`, `bigint` type database columns.
 - `boolean`: A checkbox. Auto-inferred for `boolean` type database columns.
 - `select`: A dropdown menu. Auto-inferred for enums.
+  Give options a `label` to show it instead of the stored value. Labels set in the top-level `fields` also show in the list and in its filter:
+
+  ```ts
+  fields: [
+    { name: 'role', type: 'select', options: [{ label: 'Administrator', value: 'admin' }, { label: 'Editor', value: 'editor' }] },
+  ]
+  ```
 - `date`: A date picker. Auto-inferred for sqlite integer with mode `timestamp`.
 - `datetime-local`: A date and time picker. Auto-inferred for sqlite `integer` with mode `timestamp_ms`.
 - `json`: A text area for JSON input. Auto-inferred for sqlite `text` with mode `json`.

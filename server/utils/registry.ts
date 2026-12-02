@@ -85,6 +85,8 @@ export interface ListColumnDef<T extends Table> {
   accessorFn?: (db: AdminDbType, model: InferSelectModel<T>) => Promise<any>
   type?: FieldType
   sortKey?: SortKey<T>
+  /** Labelled options from `fields`, so the cell shows the label instead of the stored value */
+  options?: { label: string, value: string | number }[]
 }
 
 // TODO: Make this configurable - maybe global config?

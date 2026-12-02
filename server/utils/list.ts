@@ -5,6 +5,7 @@ import { toTitleCase } from '#layers/autoadmin/utils/string'
 import { createInsertSchema } from 'drizzle-zod'
 import { ZodEnum, ZodUnion } from 'zod'
 import { colKey } from './drizzle'
+import { getLabelledOptions } from './form'
 import { getTableForeignKeys, getTableForeignKeysByColumn } from './relation'
 import { unwrapZodType } from './zod'
 
@@ -211,6 +212,7 @@ export function getListColumns<T extends Table>(cfg: AdminModelConfig<T>, tableC
         return {
           ...column,
           type: cfg.fields!.find(field => field.name === column.accessorKey)?.type ?? column.type,
+          options: getLabelledOptions(cfg, column.accessorKey),
         }
       }
       return column

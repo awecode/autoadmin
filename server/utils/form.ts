@@ -206,6 +206,16 @@ export function zodToFormSpec(schema: ZodObject<Record<string, ZodType>>): FormS
   return { fields }
 }
 
+/** A field's `options` from `fields`, when at least one has a label. Plain values would only repeat what is stored. */
+export function getLabelledOptions(cfg: AdminModelConfig, name: string) {
+  const options = cfg.fields?.find(field => field.name === name)?.options
+  if (!options?.some(option => typeof option === 'object' && option.label))
+    return undefined
+  return options.map(option => typeof option === 'object'
+    ? { label: option.label ?? String(option.value), value: option.value }
+    : { label: String(option), value: option })
+}
+
 export function useDefinedFields(spec: FormSpec, cfg: AdminModelConfig) {
   let definedFieldSpecs: FieldSpec[] = []
   if (cfg.update.formFields) {

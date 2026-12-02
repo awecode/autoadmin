@@ -354,6 +354,10 @@ function computeColumns() {
 
 const computedColumns = computed(() => computeColumns())
 
+function getOptionLabel(options: { label: string, value: string | number }[], value: unknown) {
+  return options.find(option => String(option.value) === String(value))?.label ?? value
+}
+
 // Keep error for display in template instead of throwing
 if (error.value) {
   console.error(error.value)
@@ -581,6 +585,9 @@ const CellRenderer = defineComponent({
                 :cell="c"
                 :cell-function="cellFunctions[c.column.columnDef.accessorKey]!"
               />
+            </template>
+            <template v-else-if="'options' in c.column.columnDef && Array.isArray(c.column.columnDef.options)">
+              {{ getOptionLabel(c.column.columnDef.options, c.getValue()) }}
             </template>
             <template v-else-if="'type' in c.column.columnDef">
               <template v-if="c.column.columnDef.type === 'boolean'">
