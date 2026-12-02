@@ -278,6 +278,16 @@
           "isOptional": true
         }
       }
-    }
+    },
+    "historyPath": {
+      "name": "autoadmin-list",
+      "params": {
+        "modelKey": "audit-logs"
+      },
+      "query": {
+        "filters": "modelKey:posts;lookupValue:1"
+      }
+    },
+    "viewOnSiteUrl": "/blog/post-1"
   }
 }
