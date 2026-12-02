@@ -1,9 +1,10 @@
 import type { AdminModelConfig, AutoadminRequestContext } from '#layers/autoadmin/server/utils/registry'
 import type { InferSelectModel, Table } from 'drizzle-orm'
 import { eq, inArray } from 'drizzle-orm'
+import { assertActionAllowed, getActionWhere } from '../utils/actionWhere'
 import { maybeEmitModelAudit } from '../utils/auditEmit'
 import { getModelConfig } from '../utils/autoadmin'
-import { buildBaseWhereContext, whereWithBaseWhere } from '../utils/baseWhere'
+import { buildBaseWhereContext, mergeWhere, whereWithBaseWhere } from '../utils/baseWhere'
 import { useAdminDb } from '../utils/db'
 import { handleDrizzleError } from '../utils/drizzle'
 
@@ -22,13 +23,17 @@ export async function deleteRecord<T extends Table>(
   const model = cfg.model
   const db = await useAdminDb()
   const lookupColumn = cfg.lookupColumn
+  const baseWhereCtx = buildBaseWhereContext(cfg, 'delete', requestCtx, { lookupValue })
+  const rowWhere = await whereWithBaseWhere(cfg, baseWhereCtx, eq(lookupColumn, lookupValue))
+  const actionWhere = await getActionWhere(cfg, 'delete', requestCtx)
+  await assertActionAllowed(db, cfg, 'delete', actionWhere, rowWhere)
+
   await cfg.delete.before?.(db, {
     config: cfg,
     lookupValue,
   })
 
-  const baseWhereCtx = buildBaseWhereContext(cfg, 'delete', requestCtx, { lookupValue })
-  const deleteWhere = await whereWithBaseWhere(cfg, baseWhereCtx, eq(lookupColumn, lookupValue))
+  const deleteWhere = mergeWhere(rowWhere, actionWhere)
 
   let deletedRecord
   try {
@@ -85,7 +90,10 @@ export async function bulkDelete(
   const db = await useAdminDb()
   const lookupColumn = cfg.lookupColumn
   const baseWhereCtx = buildBaseWhereContext(cfg, 'bulkDelete', requestCtx, { lookupValues: rowLookups })
-  const deleteWhere = await whereWithBaseWhere(cfg, baseWhereCtx, inArray(lookupColumn, rowLookups))
+  const rowsWhere = await whereWithBaseWhere(cfg, baseWhereCtx, inArray(lookupColumn, rowLookups))
+  const actionWhere = await getActionWhere(cfg, 'delete', requestCtx)
+  await assertActionAllowed(db, cfg, 'delete', actionWhere, rowsWhere)
+  const deleteWhere = mergeWhere(rowsWhere, actionWhere)
   try {
     let deleteQuery = db.delete(model)
     if (deleteWhere) {

@@ -519,6 +519,7 @@ Both options share these properties:
 - `warnOnUnsavedChanges: boolean` (Default: `false`) - Prompts the user before navigating away from a form with unsaved changes. Top-level `warnOnUnsavedChanges` configuration can be used instead of defining separately for `create` and `update`
 - `formFields: (string | FieldSpec)[]` - An array defining the specific fields for that form.
 - `schema?: ZodObject` - Zod schema used to validate the form. Defaults to the schema generated from the table. See [Custom Validation Schema](#custom-validation-schema-schema).
+- `where?: (db, ctx) => SQL` (`update` only) - Rows that can be edited. See [Allow Actions per Row](#allow-actions-per-row-where).
 - `before?: async (db, ctx) => ctx.data | void` - Runs on the server before validation and persistence. Return a replacement payload to modify what gets validated and written.
 - `after?: async (db, ctx) => void` - Runs on the server after the record and its configured relations have been saved successfully.
 
@@ -880,6 +881,8 @@ registry.register(posts, {
 
 The `delete` option controls the deletion functionality for a model's records. By default, deletion is enabled.
 
+To allow deleting only some rows, see [Allow Actions per Row](#allow-actions-per-row-where).
+
 Delete configuration also supports lifecycle hooks:
 
 - `before?: async (db, ctx) => void` - Runs on the server before the delete query.
@@ -902,6 +905,31 @@ export default defineNitroPlugin(() => {
   })
 })
 ```
+
+### Allow Actions per Row (`where`)
+
+To allow deleting or editing only some rows, set `delete.where` or `update.where` to a Drizzle condition. Rows that don't match it have no delete or edit button in the list, and the server refuses the action on them with an error. For example, so that admins can't delete their own account:
+
+```ts
+import { ne } from 'drizzle-orm'
+
+registry.register(users, {
+  delete: {
+    where: (db, ctx) => ne(users.id, ctx.event.context.auth.user.id),
+  },
+  update: {
+    where: () => ne(users.role, 'admin'),
+  },
+})
+```
+
+- `ctx` has `config` and `event`, the same as in [`baseWhere`](#record-filter-basewhere). Return `undefined` to allow every row.
+- Don't pass `undefined` into the condition, such as a user ID when nobody is logged in. The database driver rejects it and the list fails to load.
+- The list still shows every row. Only the buttons change.
+- The condition is part of the list query, so it adds no extra queries per row.
+- Bulk delete fails with an error naming the rows that can't be deleted, and deletes nothing.
+- Opening the edit page of a row that can't be edited shows the error instead of the form.
+- To hide rows from the list altogether, use [`baseWhere`](#record-filter-basewhere) instead.
 
 ## CRUD Lifecycle Hooks
 

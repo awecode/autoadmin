@@ -647,7 +647,7 @@ const CellRenderer = defineComponent({
                   />
                 </NuxtLink>
                 <NuxtLink
-                  v-if="defaultActions?.includes('edit') && spec.updatePage"
+                  v-if="defaultActions?.includes('edit') && spec.updatePage && scope.row.original._canUpdate !== false"
                   :to="{
                     ...spec.updatePage,
                     params: { ...spec.updatePage.params, lookupValue: scope.row.original[data.spec.lookupColumnName] },
@@ -664,7 +664,7 @@ const CellRenderer = defineComponent({
                   </UButton>
                 </NuxtLink>
                 <UButton
-                  v-if="defaultActions?.includes('delete') && spec.deleteEndpoint && spec.enableDelete"
+                  v-if="defaultActions?.includes('delete') && spec.deleteEndpoint && spec.enableDelete && scope.row.original._canDelete !== false"
                   aria-label="Delete"
                   color="error"
                   icon="i-lucide-trash"

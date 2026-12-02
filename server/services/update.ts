@@ -1,8 +1,9 @@
 import type { AdminModelConfig, AutoadminRequestContext } from '#layers/autoadmin/server/utils/registry'
 import type { InferSelectModel, Table } from 'drizzle-orm'
 import { eq } from 'drizzle-orm'
+import { assertActionAllowed, getActionWhere } from '../utils/actionWhere'
 import { maybeEmitModelAudit } from '../utils/auditEmit'
-import { buildBaseWhereContext, whereWithBaseWhere } from '../utils/baseWhere'
+import { buildBaseWhereContext, mergeWhere, whereWithBaseWhere } from '../utils/baseWhere'
 import { useAdminDb } from '../utils/db'
 import { colKey, handleDrizzleError } from '../utils/drizzle'
 import { parseM2mRelations, saveM2mRelation, saveO2mRelation } from '../utils/relation'
@@ -25,6 +26,11 @@ export async function updateRecord<T extends Table>(
   const model = cfg.model
   const db = await useAdminDb()
   let inputData = typeof data === 'object' && data !== null ? { ...data } : {}
+
+  const baseWhereCtx = buildBaseWhereContext(cfg, 'update', requestCtx, { lookupValue })
+  const rowWhere = await whereWithBaseWhere(cfg, baseWhereCtx, eq(cfg.lookupColumn, lookupValue))
+  const actionWhere = await getActionWhere(cfg, 'update', requestCtx)
+  await assertActionAllowed(db, cfg, 'update', actionWhere, rowWhere)
 
   const beforeData = await cfg.update.before?.(db, {
     config: cfg,
@@ -54,8 +60,7 @@ export async function updateRecord<T extends Table>(
 
   const validatedData = parseFormData<Record<string, any>>(schema, preprocessed)
 
-  const baseWhereCtx = buildBaseWhereContext(cfg, 'update', requestCtx, { lookupValue })
-  const updateWhere = await whereWithBaseWhere(cfg, baseWhereCtx, eq(cfg.lookupColumn, lookupValue))
+  const updateWhere = mergeWhere(rowWhere, actionWhere)
 
   let beforeRecord: Record<string, unknown> | undefined
   try {

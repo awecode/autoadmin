@@ -5,6 +5,7 @@ import { aggregateFunctions } from '#layers/autoadmin/server/utils/registry'
 import { toTitleCase } from '#layers/autoadmin/utils/string'
 import { asc, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm'
 import { createInsertSchema } from 'drizzle-zod'
+import { getActionWhere, matchesSql } from '../utils/actionWhere'
 import { isOwnedAuditTable } from '../utils/audit'
 import { buildBaseWhereContext, getBaseWhereClause, mergeWhere } from '../utils/baseWhere'
 import { createDateFilterCondition, createDateRangeFilterCondition } from '../utils/dateFilter'
@@ -133,6 +134,20 @@ export async function listRecords<T extends Table>(
         label: value.label ?? toTitleCase(key),
       }
     }))
+  }
+
+  // Per-row `_canUpdate` / `_canDelete` flags from `update.where` / `delete.where`, computed in the same query
+  const rowActionFlags: string[] = []
+  for (const action of ['update', 'delete'] as const) {
+    if (!cfg[action].enabled || allowedActions[action] === false) {
+      continue
+    }
+    const actionWhere = await getActionWhere(cfg, action, requestCtx)
+    if (actionWhere) {
+      const flag = action === 'update' ? '_canUpdate' : '_canDelete'
+      selections = { ...selections, [flag]: matchesSql(actionWhere).mapWith(value => Number(value) === 1) }
+      rowActionFlags.push(flag)
+    }
   }
 
   let baseQuery
@@ -380,7 +395,7 @@ export async function listRecords<T extends Table>(
     // only return the columns that have accessor keys or the lookup column
     response.results = response.results.map((result) => {
       return Object.fromEntries(
-        Object.entries(result).filter(([key]) => columns.some(column => column.accessorKey === key) || key === cfg.lookupColumnName),
+        Object.entries(result).filter(([key]) => columns.some(column => column.accessorKey === key) || key === cfg.lookupColumnName || rowActionFlags.includes(key)),
       )
     })
   }

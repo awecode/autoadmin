@@ -1,4 +1,5 @@
 import type { Table } from 'drizzle-orm'
+import { assertActionAllowed, getActionWhere } from '#layers/autoadmin/server/utils/actionWhere'
 import { isModelAuditEnabled, isOwnedAuditTable } from '#layers/autoadmin/server/utils/audit'
 import { getModelConfig } from '#layers/autoadmin/server/utils/autoadmin'
 import { isDateOnlyColumn, isDateTimeColumn, isSQLiteTimestampColumn } from '#layers/autoadmin/server/utils/dialect'
@@ -62,6 +63,8 @@ export default defineEventHandler(async (event) => {
       statusMessage: `Model "${modelKey}" does not allow updates.`,
     })
   }
+  const actionWhere = await getActionWhere(cfg, 'update', { event })
+  await assertActionAllowed(await useAdminDb(), cfg, 'update', actionWhere, eq(cfg.lookupColumn, lookupValue))
   const model = cfg.model
   const spec = zodToFormSpec(cfg.update.schema as any)
 

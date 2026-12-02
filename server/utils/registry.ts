@@ -189,13 +189,24 @@ export interface UpdateOptions<T extends Table = Table> {
   schema: ZodObject<Record<string, ZodType>> // added by generateDefaultOptions
   warnOnUnsavedChanges: boolean
   formFields?: (ColKey<T> | FieldSpec)[]
+  where?: ActionWhereFn<T>
   before?: CrudBeforeHook<UpdateBeforeHookContext<T>>
   after?: CrudAfterHook<UpdateAfterHookContext<T>>
 }
 
+/**
+ * Rows an action is allowed on, as a Drizzle condition. The list hides the action's button on other rows,
+ * and the server refuses the action on them.
+ */
+export type ActionWhereFn<T extends Table = Table> = (
+  db: AdminDbType,
+  ctx: { config: AdminModelConfig<T>, event?: H3Event },
+) => Promise<SQL | undefined> | SQL | undefined
+
 export interface DeleteOptions<T extends Table = Table> {
   enabled: boolean // added by staticDefaultOptions
   endpoint?: string
+  where?: ActionWhereFn<T>
   before?: CrudBeforeHook<DeleteBeforeHookContext<T>>
   after?: CrudAfterHook<DeleteAfterHookContext<T>>
 }
