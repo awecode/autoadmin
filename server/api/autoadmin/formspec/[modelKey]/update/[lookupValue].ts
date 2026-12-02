@@ -1,7 +1,8 @@
-import type { Table } from 'drizzle-orm'
+import type { SQL, Table } from 'drizzle-orm'
 import { assertActionAllowed, getActionWhere } from '#layers/autoadmin/server/utils/actionWhere'
 import { isModelAuditEnabled, isOwnedAuditTable } from '#layers/autoadmin/server/utils/audit'
 import { getModelConfig } from '#layers/autoadmin/server/utils/autoadmin'
+import { buildBaseWhereContext, whereWithBaseWhere } from '#layers/autoadmin/server/utils/baseWhere'
 import { isDateOnlyColumn, isDateTimeColumn, isSQLiteTimestampColumn } from '#layers/autoadmin/server/utils/dialect'
 import { useDefinedFields, zodToFormSpec } from '#layers/autoadmin/server/utils/form'
 import { useMetadataOnFormSpec } from '#layers/autoadmin/server/utils/metadata'
@@ -14,10 +15,9 @@ import { getCheckMessages } from '#layers/autoadmin/utils/zodCheckMessages'
 import { eq } from 'drizzle-orm'
 import { zerialize } from 'zodex'
 
-async function getTableValues(cfg: AdminModelConfig<Table>, spec: FormSpec, lookupValue: string) {
+async function getTableValues(cfg: AdminModelConfig<Table>, spec: FormSpec, rowWhere: SQL | undefined) {
   const db = await useAdminDb()
   const model = cfg.model
-  const lookupColumn = cfg.lookupColumn
   const columns = spec.fields.map(field => field.name)
 
   // Add label column to select because we need it for the label string in update page header, even if it is not included in form fields
@@ -35,7 +35,7 @@ async function getTableValues(cfg: AdminModelConfig<Table>, spec: FormSpec, look
   const result = await db
     .select(selectObj)
     .from(model)
-    .where(eq(lookupColumn, lookupValue))
+    .where(rowWhere)
   const values = result[0]
   return values
 }
@@ -63,12 +63,14 @@ export default defineEventHandler(async (event) => {
       statusMessage: `Model "${modelKey}" does not allow updates.`,
     })
   }
+  // Same row scope as saving the form: rows outside `baseWhere` are not found
+  const rowWhere = await whereWithBaseWhere(cfg, buildBaseWhereContext(cfg, 'update', { event }, { lookupValue }), eq(cfg.lookupColumn, lookupValue))
   const actionWhere = await getActionWhere(cfg, 'update', { event })
-  await assertActionAllowed(await useAdminDb(), cfg, 'update', actionWhere, eq(cfg.lookupColumn, lookupValue))
+  await assertActionAllowed(await useAdminDb(), cfg, 'update', actionWhere, rowWhere)
   const model = cfg.model
   const spec = zodToFormSpec(cfg.update.schema as any)
 
-  spec.values = await getTableValues(cfg, spec, lookupValue)
+  spec.values = await getTableValues(cfg, spec, rowWhere)
 
   if (!spec.values) {
     throw createError({
