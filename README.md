@@ -511,7 +511,7 @@ Both options share these properties:
 - `enabled: boolean` (Default: `true`) - Toggles the create/update functionality.
 - `warnOnUnsavedChanges: boolean` (Default: `false`) - Prompts the user before navigating away from a form with unsaved changes. Top-level `warnOnUnsavedChanges` configuration can be used instead of defining separately for `create` and `update`
 - `formFields: (string | FieldSpec)[]` - An array defining the specific fields for that form.
-- `schema?: ZodObject` - Zod schema used to validate the form, in the browser and on the server. Defaults to the schema generated from the table. See [Custom Validation Schema](#custom-validation-schema-schema).
+- `schema?: ZodObject` - Zod schema used to validate the form. Defaults to the schema generated from the table. See [Custom Validation Schema](#custom-validation-schema-schema).
 - `before?: async (db, ctx) => ctx.data | void` - Runs on the server before validation and persistence. Return a replacement payload to modify what gets validated and written.
 - `after?: async (db, ctx) => void` - Runs on the server after the record and its configured relations have been saved successfully.
 
@@ -549,8 +549,8 @@ Without the override above, an empty required date shows "Please select a date".
 Notes:
 
 - The schema replaces the generated one completely, and the form's fields come from it. A column left out of the schema is left out of the form, and a column marked required in the schema is required in the form. This is why starting from `createInsertSchema` is recommended. To leave a column out on purpose, use `.omit({ column: true })`.
-- Custom messages are shown in the form, whether set on the type, like `z.date({ error: 'Required' })`, or on a check, like `.min(3, 'Too short')` or `z.url('Enter a full URL')`. A message given as a function, like `.min(3, { error: iss => ... })`, only runs on the server, so the browser shows Zod's default message for that check.
-- Rules added with `.refine()` or `.superRefine()` run on the server only, when the form is saved. The error shows on the field named in `path`, or in the error toast if there is no `path`. For example, `schema.refine(d => d.endsAt > d.startsAt, { message: 'Must be after the start date', path: ['endsAt'] })`.
+- Custom messages are shown in the form, whether set on the type, like `z.date({ error: 'Required' })`, or on a check, like `.min(3, 'Too short')` or `z.url('Enter a full URL')`. A message given as a function, like `.min(3, { error: iss => ... })`, is not shown. The form shows Zod's default message for that check instead.
+- Rules added with `.refine()` or `.superRefine()` are checked when the form is saved, not while editing. The error shows on the field named in `path`, or in the error toast if there is no `path`. For example, `schema.refine(d => d.endsAt > d.startsAt, { message: 'Must be after the start date', path: ['endsAt'] })`.
 - `create.schema` and `update.schema` are separate. To use the same schema for both, set both.
 
 ## Automatic Slug Generation (`slugFields`)
