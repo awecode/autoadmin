@@ -1,5 +1,6 @@
 import type { FieldCondition, FormSpec, Option } from '#layers/autoadmin/server/utils/form'
 import type { ZodObject, ZodRawShape } from 'zod'
+import { applyCheckMessages } from '#layers/autoadmin/utils/zodCheckMessages'
 import { z } from 'zod'
 
 export function normalizeOptions(opts: Option[]) {
@@ -104,6 +105,8 @@ export function processSchemaForForm<S extends ZodRawShape>(
 ) {
   if (!schema || !spec?.fields?.length)
     return z.object({})
+
+  applyCheckMessages(schema as any, spec.checkMessages)
 
   const shape = schema.shape ?? schema
 

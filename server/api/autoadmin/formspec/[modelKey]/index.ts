@@ -3,7 +3,7 @@ import { useDefinedFields, zodToFormSpec } from '#layers/autoadmin/server/utils/
 import { useMetadataOnFormSpec } from '#layers/autoadmin/server/utils/metadata'
 import { addForeignKeysToFormSpec, addM2mRelationsToFormSpec, addO2mRelationsToFormSpec, getTableForeignKeys, parseM2mRelations } from '#layers/autoadmin/server/utils/relation'
 import { assertRoleAccessAllowed, getAllowedActions } from '#layers/autoadmin/server/utils/roleHelpers'
-import { createInsertSchema } from 'drizzle-zod'
+import { getCheckMessages } from '#layers/autoadmin/utils/zodCheckMessages'
 import { zerialize } from 'zodex'
 
 export default defineEventHandler(async (event) => {
@@ -23,8 +23,7 @@ export default defineEventHandler(async (event) => {
     })
   }
   const model = cfg.model
-  const insertSchema = createInsertSchema(model)
-  const spec = zodToFormSpec(insertSchema)
+  const spec = zodToFormSpec(cfg.create.schema)
   const foreignKeys = getTableForeignKeys(model)
   const specWithForeignKeys = await addForeignKeysToFormSpec(spec, cfg, foreignKeys)
 
@@ -52,6 +51,7 @@ export default defineEventHandler(async (event) => {
   specWithMetadata.listTitle = cfg.list.title ?? cfg.label
   specWithMetadata.canList = getAllowedActions(event, { roles: cfg.roles }).list
   specWithMetadata.schema = zerialize(cfg.create.schema)
+  specWithMetadata.checkMessages = getCheckMessages(cfg.create.schema)
   specWithMetadata.slugFields = cfg.slugFields
 
   return {

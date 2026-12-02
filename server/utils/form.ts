@@ -1,4 +1,5 @@
 import type { AdminModelConfig, FieldType } from '#layers/autoadmin/server/utils/registry'
+import type { CheckMessages } from '#layers/autoadmin/utils/zodCheckMessages'
 import type { AnyColumn, SQL, Table } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import type { ZodObject, ZodType } from 'zod'
@@ -107,6 +108,8 @@ export interface FormSpec<T extends Table = Table> {
   listTitle?: string
   canList?: boolean
   schema?: SzType
+  /** Custom check messages that `schema` loses on the way to the browser. */
+  checkMessages?: CheckMessages
   slugFields?: Partial<Record<ColKey<T>, ColKey<T>[]>>
   /** Link to filtered audit log list for this record. */
   historyPath?: {

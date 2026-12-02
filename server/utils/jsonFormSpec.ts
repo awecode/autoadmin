@@ -5,6 +5,7 @@ import { getJsonArrayDetail, getJsonObjectDetail } from '#layers/autoadmin/serve
 import { useDefinedFieldsJson, zodToFormSpec } from '#layers/autoadmin/server/utils/form'
 import { JSON_ARRAY_ROW_ID, JSON_OBJECT_LOOKUP } from '#layers/autoadmin/server/utils/jsonResourceRegistry'
 import { toTitleCase } from '#layers/autoadmin/utils/string'
+import { getCheckMessages } from '#layers/autoadmin/utils/zodCheckMessages'
 import { zerialize } from 'zodex'
 
 function jsonFormFieldSource(cfg: JsonArrayResourceConfig | JsonObjectResourceConfig) {
@@ -22,6 +23,7 @@ export async function buildJsonArrayCreateFormSpec(cfg: JsonArrayResourceConfig,
   spec.endpoint = cfg.create.endpoint ?? `${apiPrefix}/${modelKey}`
   spec.listTitle = cfg.list.title ?? cfg.label
   spec.schema = zerialize(cfg.elementSchema)
+  spec.checkMessages = getCheckMessages(cfg.elementSchema)
   spec.slugFields = cfg.slugFields
   return spec
 }
@@ -51,6 +53,7 @@ export async function buildJsonArrayUpdateFormSpec(
   spec.endpoint = cfg.update.endpoint ?? `${apiPrefix}/${modelKey}/${encodeURIComponent(lookupValue)}`
   spec.listTitle = cfg.list.title ?? cfg.label
   spec.schema = zerialize(cfg.elementSchema)
+  spec.checkMessages = getCheckMessages(cfg.elementSchema)
   return spec
 }
 
@@ -74,5 +77,6 @@ export async function buildJsonObjectUpdateFormSpec(cfg: JsonObjectResourceConfi
   spec.endpoint = cfg.update.endpoint ?? `${apiPrefix}/${modelKey}/${JSON_OBJECT_LOOKUP}`
   spec.listTitle = cfg.label
   spec.schema = zerialize(cfg.schema)
+  spec.checkMessages = getCheckMessages(cfg.schema)
   return spec
 }
