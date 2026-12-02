@@ -481,6 +481,16 @@ async function openRelationModal(mode: 'create' | 'update', lookupValue?: string
           type="text"
         />
 
+        <!-- URL input with nullable modifier -->
+        <UInput
+          v-else-if="field.type === 'url'"
+          v-model.nullable="fieldValue"
+          v-bind="inputAttrs"
+          class="w-full"
+          color="neutral"
+          type="url"
+        />
+
         <!-- Textarea input with nullable modifier -->
         <UTextarea
           v-else-if="field.type === 'textarea'"

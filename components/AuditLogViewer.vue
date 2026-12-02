@@ -114,7 +114,7 @@ function isDateTimeField(key: string): boolean {
 
 /** Native tooltip with stored DB value when display formatting differs. */
 function rawDbTitle(value: unknown, type?: string): string | undefined {
-  if (!type || type === 'rich-text' || type === 'text' || type === 'textarea' || type === 'email' || type === 'number') {
+  if (!type || type === 'rich-text' || type === 'text' || type === 'textarea' || type === 'email' || type === 'url' || type === 'number') {
     return undefined
   }
   const raw = formatAuditValue(value)

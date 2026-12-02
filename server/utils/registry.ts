@@ -59,7 +59,7 @@ type ListField<T extends Table, C extends CustomSelections> = ColField<T> | ((db
 type SortKey<T extends Table> = ColField<T> | `${ColField<T>}.${string}` | false
 // type TableWithColumns<T extends Table = Table> = T & { [K in ColKey<T>]: T['_']['columns'][K] }
 
-export type FieldType = 'text' | 'email' | 'number' | 'boolean' | 'date' | 'datetime-local' | 'select' | 'json' | 'file' | 'blob' | 'image' | 'textarea' | 'rich-text' | 'relation' | 'relation-many'
+export type FieldType = 'text' | 'email' | 'url' | 'number' | 'boolean' | 'date' | 'datetime-local' | 'select' | 'json' | 'file' | 'blob' | 'image' | 'textarea' | 'rich-text' | 'relation' | 'relation-many'
 
 export type FilterFieldDef<T extends Table> = ColKey<T> | {
   field: ColKey<T>

@@ -253,7 +253,7 @@ registry.register(posts, {
 ### `fields` object definition (`FieldSpec`)
 
 ```ts
-type FieldType = 'text' | 'email' | 'number' | 'boolean' | 'date' | 'datetime-local' | 'select' | 'json' | 'file' | 'blob' | 'image'
+type FieldType = 'text' | 'email' | 'url' | 'number' | 'boolean' | 'date' | 'datetime-local' | 'select' | 'json' | 'file' | 'blob' | 'image'
 
 interface FieldSpec {
   // The column name from your Drizzle schema
@@ -308,6 +308,7 @@ The `type` property in `FieldSpec` determines which form input component is rend
 **Field Types:**
 
 - `text`: Standard text input. Auto-inferred for `text` type database columns.
+- `url`: A URL input. The browser checks that the value is a valid URL before the form is submitted.
 - `number`: A number input. Auto-inferred for `integer`, `real`, `numeric`, `bigint` type database columns.
 - `boolean`: A checkbox. Auto-inferred for `boolean` type database columns.
 - `select`: A dropdown menu. Auto-inferred for enums.
