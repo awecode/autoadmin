@@ -511,12 +511,46 @@ Both options share these properties:
 - `enabled: boolean` (Default: `true`) - Toggles the create/update functionality.
 - `warnOnUnsavedChanges: boolean` (Default: `false`) - Prompts the user before navigating away from a form with unsaved changes. Top-level `warnOnUnsavedChanges` configuration can be used instead of defining separately for `create` and `update`
 - `formFields: (string | FieldSpec)[]` - An array defining the specific fields for that form.
+- `schema?: ZodObject` - Zod schema used to validate the form, in the browser and on the server. Defaults to the schema generated from the table. See [Custom Validation Schema](#custom-validation-schema-schema).
 - `before?: async (db, ctx) => ctx.data | void` - Runs on the server before validation and persistence. Return a replacement payload to modify what gets validated and written.
 - `after?: async (db, ctx) => void` - Runs on the server after the record and its configured relations have been saved successfully.
 
 The top-level `formFields` option is a convenient shortcut to apply the same field configuration to both create and update forms.
 
 `formFields` is an array of field spec as defined in [Overriding Field Behavior with fields](#overriding-field-behavior-with-fields).
+
+### Custom Validation Schema (`schema`)
+
+By default, create and update forms are validated with a Zod schema generated from the table by `drizzle-zod`. Set `create.schema` or `update.schema` to replace it, for example to change a validation message or add a rule.
+
+Build it with `createInsertSchema` from `drizzle-zod` and override only the columns you need. The other columns keep their generated rules.
+
+```ts
+// server/plugins/admin.ts
+import { createInsertSchema } from 'drizzle-zod'
+import { z } from 'zod'
+import { events } from '~~/server/db/schema'
+
+const eventSchema = createInsertSchema(events, {
+  // Replace a column's schema
+  startsAt: z.date({ error: 'Required' }),
+  // Or refine the generated one
+  title: schema => schema.min(3),
+})
+
+registry.register(events, {
+  create: { schema: eventSchema },
+  update: { schema: eventSchema },
+})
+```
+
+Without the override above, an empty required date shows "Invalid input: expected date, received null". With it, the form shows "Required".
+
+Notes:
+
+- The schema replaces the generated one completely, so it should include every column the form saves. On the server, values for columns missing from the schema are dropped before saving. This is why starting from `createInsertSchema` is recommended.
+- A message set on the type, like `z.date({ error: 'Required' })` or `z.string({ error: '...' })`, is shown in the form. A message set on a check, like `.min(3, 'Too short')`, is not: the form shows Zod's default message for that check instead.
+- `create.schema` and `update.schema` are separate. To use the same schema for both, set both.
 
 ## Automatic Slug Generation (`slugFields`)
 
