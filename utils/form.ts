@@ -85,6 +85,11 @@ export function transformErrorMessage(message: string, fieldType?: string): stri
     return 'Please select an option'
   }
 
+  if (message.includes('expected date, received null')
+    || message.includes('expected date, received undefined')) {
+    return 'Please select a date'
+  }
+
   if (message.includes('expected array, received null')
     || message.includes('expected array, received undefined')) {
     return 'Please select at least one option'

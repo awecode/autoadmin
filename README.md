@@ -544,7 +544,7 @@ registry.register(events, {
 })
 ```
 
-Without the override above, an empty required date shows "Invalid input: expected date, received null". With it, the form shows "Required".
+Without the override above, an empty required date shows "Please select a date". With it, the form shows "Required".
 
 Notes:
 
