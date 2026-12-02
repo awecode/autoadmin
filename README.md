@@ -908,23 +908,27 @@ export default defineNitroPlugin(() => {
 
 ### Allow Actions per Row (`where`)
 
-To allow deleting or editing only some rows, set `delete.where` or `update.where` to a Drizzle condition. Rows that don't match it have no delete or edit button in the list, and the server refuses the action on them with an error. For example, so that admins can't delete their own account:
+To allow deleting or editing only some rows, set `delete.where` or `update.where` to a Drizzle condition. Rows that don't match it have no delete or edit button in the list, and the server refuses the action on them with an error. For example:
 
 ```ts
 import { ne } from 'drizzle-orm'
 
 registry.register(users, {
   delete: {
-    where: (db, ctx) => ne(users.id, ctx.event.context.auth.user.id),
+    // Admins can't delete their own account
+    where: (db, ctx) => {
+      const userId = ctx.event?.context.auth?.user?.id // wherever your auth stores the user
+      return userId ? ne(users.id, userId) : undefined
+    },
   },
   update: {
+    // Admin accounts can't be edited
     where: () => ne(users.role, 'admin'),
   },
 })
 ```
 
-- `ctx` has `config` and `event`, the same as in [`baseWhere`](#record-filter-basewhere). Return `undefined` to allow every row.
-- Don't pass `undefined` into the condition, such as a user ID when nobody is logged in. The database driver rejects it and the list fails to load.
+- `ctx` has `config` and `event`, the same as in [`baseWhere`](#record-filter-basewhere). Returning `undefined` allows every row. Never put `undefined` inside the condition, like `ne(users.id, undefined)`: the database rejects it and the list fails to load.
 - The list still shows every row. Only the buttons change.
 - The condition is part of the list query, so it adds no extra queries per row.
 - Bulk delete fails with an error naming the rows that can't be deleted, and deletes nothing.
