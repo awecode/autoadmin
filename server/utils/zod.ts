@@ -1,4 +1,4 @@
-import type { ZodType } from 'zod'
+import type { ZodObject, ZodType } from 'zod'
 import { ZodDefault, ZodNullable, ZodOptional } from 'zod'
 
 export function mapZodCheckToRules(check: any): Record<string, unknown> {
@@ -47,4 +47,24 @@ export function unwrapZodType(zodType: ZodType): {
     isOptional,
     defaultValue,
   }
+}
+
+/**
+ * Parses form data, turning Zod issues into a 400 error that AutoForm shows on the matching fields.
+ * Issues without a field (e.g. an object-level refine without `path`) are shown in the error toast.
+ */
+export function parseFormData<T>(schema: ZodObject<Record<string, ZodType>>, data: Record<string, unknown>): T {
+  const result = schema.safeParse(data)
+  if (result.success)
+    return result.data as T
+
+  const errors = result.error.issues.map(issue => ({ name: String(issue.path[0] ?? ''), message: issue.message }))
+  throw createError({
+    statusCode: 400,
+    statusMessage: 'Validation Error',
+    data: {
+      message: errors.map(e => e.name ? `${e.name}: ${e.message}` : e.message).join('; '),
+      errors,
+    },
+  })
 }

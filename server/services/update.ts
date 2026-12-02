@@ -7,7 +7,7 @@ import { useAdminDb } from '../utils/db'
 import { colKey, handleDrizzleError } from '../utils/drizzle'
 import { parseM2mRelations, saveM2mRelation, saveO2mRelation } from '../utils/relation'
 import { avoidReservedSlugs, ensureUniqueSlugs, isSlugUniqueViolation } from '../utils/slug'
-import { unwrapZodType } from '../utils/zod'
+import { parseFormData, unwrapZodType } from '../utils/zod'
 
 export async function updateRecord<T extends Table>(
   cfg: AdminModelConfig<T>,
@@ -52,7 +52,7 @@ export async function updateRecord<T extends Table>(
     }
   }
 
-  const validatedData = schema.parse(preprocessed)
+  const validatedData = parseFormData<Record<string, any>>(schema, preprocessed)
 
   const baseWhereCtx = buildBaseWhereContext(cfg, 'update', requestCtx, { lookupValue })
   const updateWhere = await whereWithBaseWhere(cfg, baseWhereCtx, eq(cfg.lookupColumn, lookupValue))

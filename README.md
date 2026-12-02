@@ -550,6 +550,7 @@ Notes:
 
 - The schema replaces the generated one completely, so it should include every column the form saves. On the server, values for columns missing from the schema are dropped before saving. This is why starting from `createInsertSchema` is recommended.
 - A message set on the type, like `z.date({ error: 'Required' })` or `z.string({ error: '...' })`, is shown in the form. A message set on a check, like `.min(3, 'Too short')`, is not: the form shows Zod's default message for that check instead.
+- Rules added with `.refine()` or `.superRefine()` run on the server only, when the form is saved. The error shows on the field named in `path`, or in the error toast if there is no `path`. For example, `schema.refine(d => d.endsAt > d.startsAt, { message: 'Must be after the start date', path: ['endsAt'] })`.
 - `create.schema` and `update.schema` are separate. To use the same schema for both, set both.
 
 ## Automatic Slug Generation (`slugFields`)
