@@ -207,6 +207,7 @@ Role-based access for registered models is configured with the `roles` option. S
 | `getAbsoluteUrl`       | `(record) => string \| { url, label }` | `undefined`           | Public URL for “View on site” on the update form (path or absolute URL). [Reference ↗](#view-on-site-getabsoluteurl)                                           |
 | `audit`                | `boolean` or `object`      | `undefined`           | Per-model audit override. Inherit global `configureAudit({ enabled: true })`, or set `true` / options / `false` to opt out. [Guide ↗](docs/audit-log.md) |
 | `formFields`           | `(string \| FieldSpec)[]`  | `undefined`           | Form field configuration. [Reference ↗](#form-configuration-create-update-formfields)                                                                          |
+| `schema`               | `ZodObject`                | `undefined`           | Validation schema for create and update forms. [Reference ↗](#custom-validation-schema-schema)                                                                 |
 | `m2m`                  | `Record<string, Table>`    | `undefined`           | Defines many-to-many relationships to enable on form and detail view. [Reference ↗](#many-to-many-m2m)                                                         |
 | `o2m`                  | `Record<string, Table>`    | `undefined`           | Defines one-to-many relationships to enable on form and detail view. [Reference ↗](#one-to-many-o2m)                                                           |
 | `roles`                | `string[]` or object       | `undefined`           | Optional per-model role allowlists (`string[]` = full access for those roles). [Guide ↗](docs/autoadmin-roles.md)                                              |
@@ -518,7 +519,7 @@ Both options share these properties:
 - `enabled: boolean` (Default: `true`) - Toggles the create/update functionality.
 - `warnOnUnsavedChanges: boolean` (Default: `false`) - Prompts the user before navigating away from a form with unsaved changes. Top-level `warnOnUnsavedChanges` configuration can be used instead of defining separately for `create` and `update`
 - `formFields: (string | FieldSpec)[]` - An array defining the specific fields for that form.
-- `schema?: ZodObject` - Zod schema used to validate the form. Defaults to the schema generated from the table. See [Custom Validation Schema](#custom-validation-schema-schema).
+- `schema?: ZodObject` - Zod schema used to validate the form. Defaults to the schema generated from the table. Top-level `schema` can be used instead of defining separately for `create` and `update`. See [Custom Validation Schema](#custom-validation-schema-schema).
 - `where?: (db, ctx) => SQL` (`update` only) - Rows that can be edited. See [Allow Actions per Row](#allow-actions-per-row-where).
 - `before?: async (db, ctx) => ctx.data | void` - Runs on the server before validation and persistence. Return a replacement payload to modify what gets validated and written.
 - `after?: async (db, ctx) => void` - Runs on the server after the record and its configured relations have been saved successfully.
@@ -529,7 +530,7 @@ The top-level `formFields` option is a convenient shortcut to apply the same fie
 
 ### Custom Validation Schema (`schema`)
 
-By default, create and update forms are validated with a Zod schema generated from the table by `drizzle-zod`. Set `create.schema` or `update.schema` to replace it, for example to change a validation message or add a rule.
+By default, create and update forms are validated with a Zod schema generated from the table by `drizzle-zod`. Set `schema` to replace it for both forms, or `create.schema` / `update.schema` for one of them, for example to change a validation message or add a rule.
 
 Build it with `createInsertSchema` from `drizzle-zod` and override only the columns you need. The other columns keep their generated rules.
 
@@ -547,8 +548,7 @@ const eventSchema = createInsertSchema(events, {
 })
 
 registry.register(events, {
-  create: { schema: eventSchema },
-  update: { schema: eventSchema },
+  schema: eventSchema,
 })
 ```
 
@@ -559,7 +559,7 @@ Notes:
 - The schema replaces the generated one completely, and the form's fields come from it. A column left out of the schema is left out of the form, and a column marked required in the schema is required in the form. This is why starting from `createInsertSchema` is recommended. To leave a column out on purpose, use `.omit({ column: true })`.
 - Custom messages are shown in the form, whether set on the type, like `z.date({ error: 'Required' })`, or on a check, like `.min(3, 'Too short')` or `z.url('Enter a full URL')`. A message given as a function, like `.min(3, { error: iss => ... })`, is not shown. The form shows Zod's default message for that check instead.
 - Rules added with `.refine()` or `.superRefine()` are checked when the form is saved, not while editing. The error shows on the field named in `path`, or in the error toast if there is no `path`. For example, `schema.refine(d => d.endsAt > d.startsAt, { message: 'Must be after the start date', path: ['endsAt'] })`.
-- `create.schema` and `update.schema` are separate. To use the same schema for both, set both.
+- `create.schema` and `update.schema` take precedence over `schema`. For example, set `schema` for both forms and `update.schema` for a different update form.
 
 ## Automatic Slug Generation (`slugFields`)
 

@@ -24,7 +24,7 @@ import { normalizeAutoadminRolesInput } from './roleHelpers'
 /** List/view options for the audit log admin model (create/update/delete stay disabled). */
 export type AuditLogUiOptions<T extends Table = Table> = Omit<
   AdminModelOptions<T>,
-  'create' | 'update' | 'delete' | 'audit' | 'formFields'
+  'create' | 'update' | 'delete' | 'audit' | 'formFields' | 'schema'
 >
 
 /**
@@ -242,6 +242,8 @@ export interface AdminModelOptions<T extends Table = Table, C extends CustomSele
   fields?: Omit<FieldSpec, 'type'>[] & { name: ColKey<T> | `___${string}___${string}Id`, type?: FieldType }[]
   warnOnUnsavedChanges?: boolean
   formFields?: (ColKey<T> | FieldSpec)[]
+  /** Validation schema for both create and update forms. `create.schema` / `update.schema` take precedence. */
+  schema?: ZodObject<Record<string, ZodType>>
   /**
    * Role allowlists: `string[]` or `{ full?: string[], list?: string[], view?: string[], create?: string[], update?: string[], delete?: string[] }`.
    */
@@ -361,10 +363,10 @@ function generateDefaultOptions<T extends Table, C extends CustomSelections = Cu
     dct.list.searchFields = []
   }
   if (!opts.create?.schema) {
-    dct.create.schema = createInsertSchema(model)
+    dct.create.schema = opts.schema ?? createInsertSchema(model)
   }
   if (!opts.update?.schema) {
-    dct.update.schema = createInsertSchema(model)
+    dct.update.schema = opts.schema ?? createInsertSchema(model)
   }
   dct.warnOnUnsavedChanges = opts.warnOnUnsavedChanges ?? dct.warnOnUnsavedChanges
   dct.create.warnOnUnsavedChanges = opts.create?.warnOnUnsavedChanges ?? dct.warnOnUnsavedChanges
