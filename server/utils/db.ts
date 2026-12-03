@@ -102,9 +102,49 @@ function getGlobalEnv() {
   }
 }
 
-async function createAdminDb(): Promise<DBType> {
+function getD1Binding() {
   const globalEnv = getGlobalEnv()
-  const dbBinding = process.env.DB || globalEnv.__env__?.DB || globalEnv.DB
+  return process.env.DB || globalEnv.__env__?.DB || globalEnv.DB
+}
+
+function getHyperdriveBinding(): HyperdriveBinding | undefined {
+  const globalEnv = getGlobalEnv()
+  const hyperdriveNoCacheBinding = (process.env.HYPERDRIVE_NO_CACHE || globalEnv.__env__?.HYPERDRIVE_NO_CACHE || globalEnv.HYPERDRIVE_NO_CACHE) as HyperdriveBinding | undefined
+  if (hyperdriveNoCacheBinding?.connectionString) {
+    return hyperdriveNoCacheBinding
+  }
+  const hyperdriveBinding = (process.env.HYPERDRIVE || globalEnv.__env__?.HYPERDRIVE || globalEnv.HYPERDRIVE) as HyperdriveBinding | undefined
+  return hyperdriveBinding?.connectionString ? hyperdriveBinding : undefined
+}
+
+let loggedHyperdrive = false
+
+async function createHyperdriveDb(connectionString: string): Promise<DBType> {
+  const drizzlePg = await ensurePgDriver()
+  if (!loggedHyperdrive) {
+    loggedHyperdrive = true
+    // eslint-disable-next-line no-console
+    console.info('Using PostgreSQL database via Hyperdrive')
+  }
+  // Hyperdrive already pools at the edge, so keep the local pool tiny and
+  // fail fast instead of hanging ("Worker's code had hung and would never
+  // generate a response").
+  return drizzlePg({
+    connection: {
+      connectionString,
+      max: 1,
+      maxUses: 1,
+      allowExitOnIdle: true,
+      connectionTimeoutMillis: 10_000,
+      idleTimeoutMillis: 10_000,
+    },
+    casing: 'snake_case',
+    logger: logDb,
+  })
+}
+
+async function createAdminDb(): Promise<DBType> {
+  const dbBinding = getD1Binding()
   if (dbBinding) {
     // eslint-disable-next-line no-console
     console.info('Using D1 database')
@@ -115,38 +155,6 @@ async function createAdminDb(): Promise<DBType> {
   }
 
   const config = useRuntimeConfig()
-  let hyperdriveBinding: HyperdriveBinding | undefined
-  const hyperdriveNoCacheBinding = (process.env.HYPERDRIVE_NO_CACHE || globalEnv.__env__?.HYPERDRIVE_NO_CACHE || globalEnv.HYPERDRIVE_NO_CACHE) as HyperdriveBinding | undefined
-  if (hyperdriveNoCacheBinding?.connectionString) {
-    hyperdriveBinding = hyperdriveNoCacheBinding
-  }
-  else {
-    hyperdriveBinding = (process.env.HYPERDRIVE || globalEnv.__env__?.HYPERDRIVE || globalEnv.HYPERDRIVE) as HyperdriveBinding | undefined
-  }
-
-  if (hyperdriveBinding?.connectionString) {
-    const drizzlePg = await ensurePgDriver()
-    // eslint-disable-next-line no-console
-    console.info('Using PostgreSQL database via Hyperdrive')
-    // Hyperdrive already pools at the edge. A default pg.Pool (max 10, no
-    // connectionTimeoutMillis, reusable sockets) can wait forever on Workers
-    // ("Worker's code had hung and would never generate a response"), especially
-    // when sockets are reused across request I/O contexts. Keep the local pool
-    // tiny, rotate connections, and fail fast instead of hanging.
-    return drizzlePg({
-      connection: {
-        connectionString: hyperdriveBinding.connectionString,
-        max: 1,
-        maxUses: 1,
-        allowExitOnIdle: true,
-        connectionTimeoutMillis: 10_000,
-        idleTimeoutMillis: 10_000,
-      },
-      casing: 'snake_case',
-      logger: logDb,
-    })
-  }
-
   if (config.databaseUrl) {
     const dialect = getConfiguredAdminDialect(config)
     if (dialect === 'postgresql') {
@@ -181,6 +189,14 @@ async function createAdminDb(): Promise<DBType> {
 export async function useAdminDb(): Promise<AdminDbType> {
   if (_db) {
     return _db as AdminDbType
+  }
+
+  // Never cache a Hyperdrive client: on Workers a socket opened in one request
+  // can't be used by another, so a shared pool leaves other requests waiting
+  // for a connection until they time out.
+  const hyperdriveBinding = getD1Binding() ? undefined : getHyperdriveBinding()
+  if (hyperdriveBinding?.connectionString) {
+    return await createHyperdriveDb(hyperdriveBinding.connectionString) as AdminDbType
   }
 
   if (!_dbPromise) {
