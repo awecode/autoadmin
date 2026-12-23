@@ -19,6 +19,18 @@ export default defineNuxtConfig({
       /** JSON-admin local storage root */
       jsonLocalRoot: process.env.NUXT_AUTOADMIN_JSON_LOCAL_ROOT || '',
       fileUploadRoles: process.env.NUXT_AUTOADMIN_FILE_UPLOAD_ROLES?.split(',') ?? [],
+      /**
+       * Who may use resources registered without `roles`. Empty → `['admin']`.
+       * The default is not set here, because Nuxt joins arrays from layers and `admin` could then never be removed.
+       */
+      defaultRoles: [] as string[],
+      /** Open resources registered without `roles`, and file uploads, to everyone. Ignored when `cloudflareAccess` is set. */
+      allowUnauthenticated: false,
+      /** Set both to use Cloudflare Access as the login for the admin. */
+      cloudflareAccess: {
+        teamDomain: '', // https://<team>.cloudflareaccess.com
+        aud: '',
+      },
     },
     public: {
       autoadmin: {

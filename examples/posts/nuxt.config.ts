@@ -6,6 +6,12 @@ export default defineNuxtConfig({
   // extends: [
   //   ['github:awecode/autoadmin', { install: true }],
   // ],
+  runtimeConfig: {
+    autoadmin: {
+      // This example has no login. Never do this in an app that is reachable by others.
+      allowUnauthenticated: true,
+    },
+  },
   vite: {
     optimizeDeps: {
       include: [

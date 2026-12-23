@@ -66,7 +66,7 @@ export function getAuditActorFromEvent(event: H3Event): AuditActor | undefined {
 
 /**
  * Decide whether a resolved `userRole` may perform `action` under `roles`.
- * Order: no policy → allow; `full` short-circuit; then per `action`;
+ * Order: no policy → allow (only reached with `allowUnauthenticated`, otherwise the default roles are passed); `full` short-circuit; then per `action`;
  */
 export function isAccessAllowed(
   userRole: string | undefined,

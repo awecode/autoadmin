@@ -68,7 +68,21 @@ export default defineNitroPlugin(() => {
 })
 ```
 
-**4. Open** `/admin` to access the generated admin interfaces for the registered tables.
+**4. Connect your login.** Only a user with the role `admin` can use AutoAdmin, so set the signed-in user in a server middleware:
+
+```ts
+// server/middleware/auth.ts
+export default defineEventHandler(async (event) => {
+  const user = await getMyUser(event) // your own function
+  if (user) {
+    event.context.auth = { user: { id: user.id, email: user.email, role: user.role } }
+  }
+})
+```
+
+Cloudflare Access is supported too. To try AutoAdmin on your computer without a login, put `NUXT_AUTOADMIN_ALLOW_UNAUTHENTICATED=true` in your local `.env`. See [authentication](docs/authentication.md).
+
+**5. Open** `/admin` to access the generated admin interfaces for the registered tables.
 
 ## What Gets Inferred
 
@@ -210,7 +224,7 @@ Role-based access for registered models is configured with the `roles` option. S
 | `schema`               | `ZodObject`                | `undefined`           | Validation schema for create and update forms. [Reference ↗](#custom-validation-schema-schema)                                                                 |
 | `m2m`                  | `Record<string, Table>`    | `undefined`           | Defines many-to-many relationships to enable on form and detail view. [Reference ↗](#many-to-many-m2m)                                                         |
 | `o2m`                  | `Record<string, Table>`    | `undefined`           | Defines one-to-many relationships to enable on form and detail view. [Reference ↗](#one-to-many-o2m)                                                           |
-| `roles`                | `string[]` or object       | `undefined`           | Optional per-model role allowlists (`string[]` = full access for those roles). [Guide ↗](docs/autoadmin-roles.md)                                              |
+| `roles`                | `string[]` or object       | `undefined`           | Optional per-model role allowlists (`string[]` = full access for those roles). Without it, admins only. [Guide ↗](docs/autoadmin-roles.md)                                              |
 
 ## Overriding Field Behavior with `fields`
 
@@ -1562,7 +1576,11 @@ AutoAdmin can be configured using environment variables:
 | `NUXT_PUBLIC_AUTOADMIN_PATH_PREFIX`   | The URL/path prefix for the admin interface. Required to be set during build.                                                    | `/admin`    |
 | `NUXT_PUBLIC_PAGINATION_DEFAULT_SIZE` | The default page size for the list view                                                                                          | `20`        |
 | `NUXT_PUBLIC_PAGINATION_MAX_SIZE`     | The maximum page size for the list view                                                                                          | `200`       |
-| `NUXT_AUTOADMIN_FILE_UPLOAD_ROLES`    | Array of role strings (example: `["admin","editor"]`) allowed to upload files. Omit or empty → no global restriction on uploads. | *(empty)*   |
+| `NUXT_AUTOADMIN_FILE_UPLOAD_ROLES`    | Array of role strings (example: `["admin","editor"]`) allowed to upload files. Omit or empty → the default roles. | *(empty)*   |
+| `NUXT_AUTOADMIN_DEFAULT_ROLES`        | Roles with full access to resources registered without `roles`, separated by commas. [Guide ↗](docs/authentication.md)            | `admin`     |
+| `NUXT_AUTOADMIN_ALLOW_UNAUTHENTICATED` | Set to `true` to open resources registered without `roles`, and file uploads, to everyone. [Guide ↗](docs/authentication.md#no-login) | `false`     |
+| `NUXT_AUTOADMIN_CLOUDFLARE_ACCESS_TEAM_DOMAIN` | Your Cloudflare Access team address. [Guide ↗](docs/authentication.md#cloudflare-access)                                | *(empty)*   |
+| `NUXT_AUTOADMIN_CLOUDFLARE_ACCESS_AUD` | The AUD tag of your Cloudflare Access application                                                                              | *(empty)*   |
 
 ### Object Storage Configuration
 

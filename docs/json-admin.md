@@ -170,7 +170,7 @@ Optional `commitMessage` on the target object; if omitted, GitHub uses **Update 
 
 ## Other notes
 
-- **Auth:** Optional per-resource `roles` — same as Drizzle admin; see [autoadmin-roles.md](./autoadmin-roles.md).
+- **Auth:** Admins only, unless a resource has its own `roles`. Same as Drizzle admin; see [authentication.md](./authentication.md) and [autoadmin-roles.md](./autoadmin-roles.md).
 - **Audit log:** with `configureAudit({ enabled: true })`, JSON writes are logged like database writes (create, update, delete, bulk delete). Entries use the type `json:<key>`. Set `audit: false` on a resource to opt out, or pass `audit: { excludeFields: [...] }`. See [audit-log.md](./audit-log.md).
 - **`labelField`** (optional) chooses the column used for list titles / default search; otherwise the first schema field (other than `_id`) is used.
 - **`slugFields`** (optional, arrays only) — same as Drizzle admin: auto-generates a URL-friendly slug from other fields while typing on the create form, e.g. `slugFields: { slug: ['title'] }`. On save (create and update), the server appends `-1`, `-2`, … when the slug collides with another row in the file. Add `reservedSlugs: ['admin', 'new']` to treat those values as taken too (case-insensitive; a row's unchanged slug is left alone on update).

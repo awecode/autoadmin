@@ -2,6 +2,7 @@ import type { AutoadminAction, AutoadminRoleKey, AutoadminRolesConfig } from '#a
 import type { H3Event } from 'h3'
 import { getUserRoleFromEvent, isAccessAllowed, ROLE_KEYS } from '#autoadmin/roleAccess'
 import { createError } from 'h3'
+import { isCloudflareAccessConfigured } from './cloudflareAccess'
 
 export interface AutoadminRolePolicy {
   roles?: AutoadminRolesConfig
@@ -9,6 +10,43 @@ export interface AutoadminRolePolicy {
 
 /** Map of `AutoadminAction` → whether the current user may perform that action. */
 export type AutoadminAllowedActions = Record<AutoadminAction, boolean>
+
+/**
+ * Roles to enforce when a resource has no `roles` of its own: `defaultRoles`, or `admin` when that is empty.
+ * `undefined` means open to everyone, only with `allowUnauthenticated` and without Cloudflare Access.
+ */
+function getDefaultRoles(event: H3Event): string[] | undefined {
+  const config = useRuntimeConfig(event).autoadmin
+  if (config.allowUnauthenticated === true && !isCloudflareAccessConfigured(event)) {
+    return undefined
+  }
+  return normalizeRuntimeRoleAllowlist(config.defaultRoles) ?? ['admin']
+}
+
+function resolveRoles(event: H3Event, policy: AutoadminRolePolicy): AutoadminRolesConfig | undefined {
+  if (policy.roles) {
+    return policy.roles
+  }
+  const full = getDefaultRoles(event)
+  return full && { full }
+}
+
+let warnedAboutMissingRole = false
+
+function forbidden(event: H3Event) {
+  if (!warnedAboutMissingRole && !getUserRoleFromEvent(event)) {
+    warnedAboutMissingRole = true
+    console.warn(
+      '[autoadmin] Refused a request that has no user role. If nobody can open the admin, connect a login: '
+      + 'set `event.context.auth.user.role` in a server middleware, or set `runtimeConfig.autoadmin.cloudflareAccess`. '
+      + 'See docs/authentication.md.',
+    )
+  }
+  return createError({
+    statusCode: 403,
+    statusMessage: 'Forbidden',
+  })
+}
 
 /**
  * Resolve which actions the current user may perform on a resource. Use to
@@ -20,7 +58,7 @@ export function getAllowedActions(
   policy: AutoadminRolePolicy,
 ): AutoadminAllowedActions {
   const userRole = getUserRoleFromEvent(event)
-  const roles = policy.roles
+  const roles = resolveRoles(event, policy)
   return {
     list: isAccessAllowed(userRole, roles, 'list'),
     detail: isAccessAllowed(userRole, roles, 'detail'),
@@ -30,19 +68,16 @@ export function getAllowedActions(
   }
 }
 
-/** Enforces `policy.roles` when present. Missing/denied → 403. */
+/** Enforces `policy.roles`, or the default roles when the resource has none. Denied → 403. */
 export function assertRoleAccessAllowed(
   event: H3Event,
   policy: AutoadminRolePolicy,
   action: AutoadminAction,
 ): void {
-  if (isAccessAllowed(getUserRoleFromEvent(event), policy.roles, action)) {
+  if (isAccessAllowed(getUserRoleFromEvent(event), resolveRoles(event, policy), action)) {
     return
   }
-  throw createError({
-    statusCode: 403,
-    statusMessage: 'Forbidden',
-  })
+  throw forbidden(event)
 }
 
 /** Enforces that at least one of the supplied actions is allowed. */
@@ -52,13 +87,21 @@ export function assertAnyRoleAccessAllowed(
   actions: AutoadminAction[],
 ): void {
   const userRole = getUserRoleFromEvent(event)
-  if (actions.some(action => isAccessAllowed(userRole, policy.roles, action))) {
+  const roles = resolveRoles(event, policy)
+  if (actions.some(action => isAccessAllowed(userRole, roles, action))) {
     return
   }
-  throw createError({
-    statusCode: 403,
-    statusMessage: 'Forbidden',
-  })
+  throw forbidden(event)
+}
+
+/** Enforces `runtimeConfig.autoadmin.fileUploadRoles`, or the default roles when it is empty. */
+export function assertFileUploadAllowed(event: H3Event): void {
+  const roles = normalizeRuntimeRoleAllowlist(useRuntimeConfig(event).autoadmin.fileUploadRoles) ?? getDefaultRoles(event)
+  const userRole = getUserRoleFromEvent(event)
+  if (!roles || (userRole && roles.includes(userRole))) {
+    return
+  }
+  throw forbidden(event)
 }
 
 function trimRoleArray(arr: string[]): string[] {
@@ -68,7 +111,7 @@ function trimRoleArray(arr: string[]): string[] {
 
 /**
  * Registration input: `string[]` means `{ full: [...] }`; object keys validated.
- * Returns `undefined` when nothing to enforce.
+ * Returns `undefined` when empty, so the default roles apply.
  */
 export function normalizeAutoadminRolesInput(
   input: string[] | AutoadminRolesConfig | undefined,
@@ -108,14 +151,15 @@ export function normalizeAutoadminRolesInput(
 
 /**
  * Runtime allowlists (e.g. `fileUploadRoles`): trim, unique, drop empty.
- * `undefined`, missing, or all-empty after trim → **no restriction** (caller treats as allow all).
+ * A comma-separated string is accepted too, as that is what an environment variable gives at runtime.
+ * `undefined`, missing, or all-empty after trim → `undefined`, so the default roles apply.
  */
 export function normalizeRuntimeRoleAllowlist(
-  input: string[] | undefined,
+  input: string[] | string | undefined,
 ): string[] | undefined {
-  if (input === undefined || input.length === 0) {
+  if (!input?.length) {
     return undefined
   }
-  const out = trimRoleArray(input)
+  const out = trimRoleArray(typeof input === 'string' ? input.split(',') : input)
   return out.length > 0 ? out : undefined
 }
