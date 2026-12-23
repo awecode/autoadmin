@@ -49,6 +49,7 @@ function initializeState() {
 const state = initializeState()
 
 provide(autoadminFormBridgeKey, {
+  modelKey: props.spec.uploadModelKey,
   getFieldValue: name => state[name],
   setFieldValue: (name, value) => {
     state[name] = value

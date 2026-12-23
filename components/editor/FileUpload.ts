@@ -1,3 +1,4 @@
+import type { AutoadminUploadTarget } from '#layers/autoadmin/utils/fileUploadHook'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { Editor } from '@tiptap/vue-3'
 
@@ -28,14 +29,14 @@ export async function trackPendingUpload<T>(task: () => Promise<T>): Promise<T> 
   }
 }
 
-export async function uploadFile(file: File, uploadPrefix?: string): Promise<string> {
+export async function uploadFile(file: File, uploadPrefix?: string, target?: AutoadminUploadTarget): Promise<string> {
   const config = useRuntimeConfig()
   const apiPrefix = config.public.autoadmin.apiPrefix
 
   const params = new URLSearchParams({
     prefix: uploadPrefix || '',
-    fileType: file.type,
     fileName: file.name,
+    ...target,
   })
 
   return trackPendingUpload(async () => {
@@ -46,7 +47,8 @@ export async function uploadFile(file: File, uploadPrefix?: string): Promise<str
       })
 
       if (!response.ok) {
-        throw new Error(response.statusText)
+        const body = await response.json().catch(() => undefined)
+        throw new Error(body?.message || response.statusText)
       }
 
       return await response.text()
@@ -62,6 +64,7 @@ export async function uploadFile(file: File, uploadPrefix?: string): Promise<str
 export interface HandleFilesOptions {
   alt?: string | null
   caption?: string | null
+  uploadTarget?: AutoadminUploadTarget
 }
 
 /** Simple check: does the filename/path segment look like a word or phrase (not a hash, UUID, or only numbers)? */
@@ -189,7 +192,7 @@ export async function handleFiles(
       }
       pos += (editor.state.doc.nodeAt(pos)?.nodeSize ?? 1)
       try {
-        const uploadedUrl = await uploadFile(file, uploadPrefix)
+        const uploadedUrl = await uploadFile(file, uploadPrefix, options?.uploadTarget)
         updateImageAttrsBySrc(editor, blobUrl, { src: uploadedUrl })
       }
       catch (error) {
@@ -202,7 +205,7 @@ export async function handleFiles(
     }
     else {
       try {
-        const uploadedUrl = await uploadFile(file, uploadPrefix)
+        const uploadedUrl = await uploadFile(file, uploadPrefix, options?.uploadTarget)
         editor
           .chain()
           .insertContentAt(pos, {

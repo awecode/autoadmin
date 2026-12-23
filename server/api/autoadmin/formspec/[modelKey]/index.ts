@@ -48,6 +48,7 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const apiPrefix = config.public.autoadmin.apiPrefix
   specWithMetadata.endpoint = cfg.create.endpoint ?? `${apiPrefix}/${modelKey}`
+  specWithMetadata.uploadModelKey = modelKey
   specWithMetadata.listTitle = cfg.list.title ?? cfg.label
   specWithMetadata.canList = getAllowedActions(event, { roles: cfg.roles }).list
   specWithMetadata.schema = zerialize(cfg.create.schema)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AutoadminUploadTarget } from '#layers/autoadmin/utils/fileUploadHook'
 import type { Editor } from '@tiptap/vue-3'
 import type { EmbedType } from './Embed'
 import { defaultEmbedTypes } from './Embed'
@@ -10,6 +11,7 @@ const props = defineProps<{
   editor: Editor
   autoOpen?: boolean
   uploadPrefix?: string
+  uploadTarget?: AutoadminUploadTarget
   enabledTypes?: EmbedType[]
 }>()
 
@@ -239,7 +241,7 @@ async function handleFileUpload(event: Event) {
     return
   isUploading.value = true
   try {
-    const url = await uploadFile(file, props.uploadPrefix || 'content/')
+    const url = await uploadFile(file, props.uploadPrefix || 'content/', props.uploadTarget)
     const attrs: Record<string, unknown> = {
       embedType: embedType.value,
       src: url,

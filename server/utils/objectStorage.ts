@@ -117,9 +117,11 @@ export default async function uploadToObjectStorage(file: ReadableStream | Blob 
     headers['Content-Length'] = config.contentLength
   }
 
-  if (config?.fileType && inlineTypes.includes(config.fileType)) {
+  if (config?.fileType) {
     headers['Content-Type'] = config.fileType
-    headers['Content-Disposition'] = 'inline'
+    if (inlineTypes.includes(config.fileType)) {
+      headers['Content-Disposition'] = 'inline'
+    }
   }
 
   await backend.put(client, fullFileName, file as BodyInit, headers)

@@ -19,6 +19,12 @@ export default defineNuxtConfig({
       /** JSON-admin local storage root */
       jsonLocalRoot: process.env.NUXT_AUTOADMIN_JSON_LOCAL_ROOT || '',
       fileUploadRoles: process.env.NUXT_AUTOADMIN_FILE_UPLOAD_ROLES?.split(',') ?? [],
+      /** Largest upload in bytes, for fields without `fileConfig.maxSize` and uploads that name no field. */
+      fileUploadMaxSize: 100 * 1024 * 1024,
+      /** Extensions to accept on top of the built-in list, e.g. `['.zip']`, for uploads without `fileConfig.accept`. */
+      fileUploadExtraTypes: [] as string[],
+      /** Refuse uploads that do not name a registered upload field. Custom upload code must then send `modelKey` and `field`. */
+      fileUploadRequireField: false,
       /**
        * Who may use resources registered without `roles`. Empty → `['admin']`.
        * The default is not set here, because Nuxt joins arrays from layers and `admin` could then never be removed.

@@ -3,6 +3,7 @@ import type { JsonArrayResourceConfig, JsonObjectResourceConfig } from '#layers/
 import type { AutoadminRequestContext } from '#layers/autoadmin/server/utils/registry'
 import { getJsonArrayDetail, getJsonObjectDetail } from '#layers/autoadmin/server/services/jsonResourceCrud'
 import { useDefinedFieldsJson, zodToFormSpec } from '#layers/autoadmin/server/utils/form'
+import { jsonAuditModelKey } from '#layers/autoadmin/server/utils/jsonAudit'
 import { JSON_ARRAY_ROW_ID, JSON_OBJECT_LOOKUP } from '#layers/autoadmin/server/utils/jsonResourceRegistry'
 import { toTitleCase } from '#layers/autoadmin/utils/string'
 import { getCheckMessages } from '#layers/autoadmin/utils/zodCheckMessages'
@@ -21,6 +22,7 @@ export async function buildJsonArrayCreateFormSpec(cfg: JsonArrayResourceConfig,
   spec.warnOnUnsavedChanges = cfg.create.warnOnUnsavedChanges
   const apiPrefix = cfg.apiPrefix
   spec.endpoint = cfg.create.endpoint ?? `${apiPrefix}/${modelKey}`
+  spec.uploadModelKey = jsonAuditModelKey(modelKey)
   spec.listTitle = cfg.list.title ?? cfg.label
   spec.schema = zerialize(cfg.elementSchema)
   spec.checkMessages = getCheckMessages(cfg.elementSchema)
@@ -51,6 +53,7 @@ export async function buildJsonArrayUpdateFormSpec(
   )
   const apiPrefix = cfg.apiPrefix
   spec.endpoint = cfg.update.endpoint ?? `${apiPrefix}/${modelKey}/${encodeURIComponent(lookupValue)}`
+  spec.uploadModelKey = jsonAuditModelKey(modelKey)
   spec.listTitle = cfg.list.title ?? cfg.label
   spec.schema = zerialize(cfg.elementSchema)
   spec.checkMessages = getCheckMessages(cfg.elementSchema)
@@ -75,6 +78,7 @@ export async function buildJsonObjectUpdateFormSpec(cfg: JsonObjectResourceConfi
   )
   const apiPrefix = cfg.apiPrefix
   spec.endpoint = cfg.update.endpoint ?? `${apiPrefix}/${modelKey}/${JSON_OBJECT_LOOKUP}`
+  spec.uploadModelKey = jsonAuditModelKey(modelKey)
   spec.listTitle = cfg.label
   spec.schema = zerialize(cfg.schema)
   spec.checkMessages = getCheckMessages(cfg.schema)

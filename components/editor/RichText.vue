@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AutoadminUploadTarget } from '#layers/autoadmin/utils/fileUploadHook'
 import type { DropdownMenuItem, EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui'
 import type { Editor, JSONContent } from '@tiptap/vue-3'
 import { mapEditorItems } from '@nuxt/ui/utils/editor'
@@ -21,6 +22,8 @@ const props = defineProps<{
   attrs?: Record<string, any>
   clientConfig?: Record<string, any>
   uploadPrefix?: string
+  /** The registered field this editor is for, sent with its uploads. */
+  uploadTarget?: AutoadminUploadTarget
 }>()
 
 const uploadPrefix = props.uploadPrefix || 'content/'
@@ -428,10 +431,10 @@ const suggestionItems: EditorSuggestionMenuItem[][] = [[{
       FileHandler.configure({
         allowedMimeTypes,
         onDrop: (currentEditor, files, pos) => {
-          return handleFiles(files, currentEditor as Editor, uploadPrefix, pos)
+          return handleFiles(files, currentEditor as Editor, uploadPrefix, pos, { uploadTarget })
         },
         onPaste: (currentEditor, files) => {
-          return handleFiles(files, currentEditor as Editor, uploadPrefix)
+          return handleFiles(files, currentEditor as Editor, uploadPrefix, undefined, { uploadTarget })
         },
       }),
       ...extraExtensions,
@@ -445,10 +448,10 @@ const suggestionItems: EditorSuggestionMenuItem[][] = [[{
         <EditorLinkPopover :editor="editor" auto-open />
       </template>
       <template #image>
-        <EditorImagePopover :editor="editor" :upload-prefix="uploadPrefix" auto-open />
+        <EditorImagePopover :editor="editor" :upload-prefix="uploadPrefix" :upload-target="uploadTarget" auto-open />
       </template>
       <template #embed>
-        <EditorEmbedPopover :editor="editor" :upload-prefix="uploadPrefix" :enabled-types="embedTypes" auto-open />
+        <EditorEmbedPopover :editor="editor" :upload-prefix="uploadPrefix" :upload-target="uploadTarget" :enabled-types="embedTypes" auto-open />
       </template>
       <template #table>
         <EditorTablePopover :editor="editor" />

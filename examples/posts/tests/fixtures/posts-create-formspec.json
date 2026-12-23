@@ -156,6 +156,7 @@
     "warnOnUnsavedChanges": false,
     "canList": true,
     "endpoint": "/api/autoadmin/posts",
+    "uploadModelKey": "posts",
     "listTitle": "Posts",
     "schema": {
       "type": "object",

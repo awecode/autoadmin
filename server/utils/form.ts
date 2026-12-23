@@ -105,6 +105,8 @@ export interface FormSpec<T extends Table = Table> {
   warnOnUnsavedChanges?: boolean
   labelString?: string
   endpoint?: string
+  /** Sent with this form's uploads, so the server can apply the field's `fileConfig`. `json:<key>` for JSON resources. */
+  uploadModelKey?: string
   listTitle?: string
   canList?: boolean
   schema?: SzType

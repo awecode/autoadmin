@@ -187,6 +187,7 @@
     "labelString": "Post 1",
     "canList": true,
     "endpoint": "/api/autoadmin/posts/1",
+    "uploadModelKey": "posts",
     "listTitle": "Posts",
     "schema": {
       "type": "object",

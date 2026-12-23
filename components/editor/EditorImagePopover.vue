@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AutoadminUploadTarget } from '#layers/autoadmin/utils/fileUploadHook'
 import type { Editor } from '@tiptap/vue-3'
 import { getAltFromFilename, getAltFromUrl, handleFiles } from './FileUpload'
 
@@ -6,6 +7,7 @@ const props = defineProps<{
   editor: Editor
   autoOpen?: boolean
   uploadPrefix?: string
+  uploadTarget?: AutoadminUploadTarget
 }>()
 
 function getImageDimensions(src: string): Promise<{ width: number, height: number } | null> {
@@ -198,6 +200,7 @@ watch(file, async (newFile) => {
   const imagePos = await handleFiles([newFile], props.editor, props.uploadPrefix, undefined, {
     alt: pendingAlt,
     caption: pendingCaption,
+    uploadTarget: props.uploadTarget,
   })
   isUploading.value = false
   file.value = null

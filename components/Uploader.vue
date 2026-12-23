@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { trackPendingUpload } from '#layers/autoadmin/components/editor/FileUpload'
+import { defaultImageExtensions } from '#layers/autoadmin/utils/fileTypes'
 import { autoadminFormBridgeKey } from '#layers/autoadmin/utils/fileUploadHook'
 import { formatBytes } from '#layers/autoadmin/utils/string'
 import { formBusInjectionKey, useFormField } from '@nuxt/ui/composables/useFormField'
@@ -7,6 +8,8 @@ import { formBusInjectionKey, useFormField } from '@nuxt/ui/composables/useFormF
 const props = withDefaults(defineProps<{
   label: string
   name: string
+  /** The model `name` belongs to, so the server can apply the field's `fileConfig`. Only needed outside an AutoForm. */
+  modelKey?: string
   modelValue?: string | number | undefined | null
   config?: {
     accept?: string[]
@@ -31,7 +34,7 @@ const apiPrefix = config.public.autoadmin.apiPrefix
 
 const dialogPreviewExtensions = ['jpg', 'png', 'jpeg', 'svg', 'pdf', 'txt', 'md']
 
-const allowedExtensions = props.config?.accept ?? (props.type === 'image' ? ['.jpg', '.jpeg', '.png', '.svg'] : [])
+const allowedExtensions = props.config?.accept ?? (props.type === 'image' ? defaultImageExtensions : [])
 const allowedExtensionsString = allowedExtensions.join(', ')
 const type = props.type ?? 'file'
 const isClearEnabled = computed(() => props.enableClear ?? true)
@@ -173,9 +176,13 @@ async function handleFileChange(e: Event | undefined, droppedFile: undefined | F
   if (file) {
     const params = new URLSearchParams({
       prefix: props.config?.prefix || '',
-      fileType: file.type,
       fileName: file.name,
     })
+    const modelKey = props.modelKey ?? formBridge?.modelKey
+    if (modelKey) {
+      params.set('modelKey', modelKey)
+      params.set('field', props.name)
+    }
     const controller = new AbortController()
     uploadController.value = controller
     await trackPendingUpload(async () => {
