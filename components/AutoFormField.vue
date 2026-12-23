@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { FormSpec, Option } from '#layers/autoadmin/server/utils/form'
-import { autoadminFormBridgeKey } from '#layers/autoadmin/utils/fileUploadHook'
 import { normalizeOptions, sortOptionsWithSelectedFirst, transformErrorMessage } from '#layers/autoadmin/utils/form'
 import { useInfiniteScroll, watchDebounced } from '@vueuse/core'
 import { useAdminClient } from '../composables/adminClient'
@@ -26,7 +25,6 @@ const inputAttrs = computed(() => {
 })
 
 const modelKey = (useRoute().params.modelKey as string | undefined)?.replace(/\/$/, '')
-const uploadModelKey = inject(autoadminFormBridgeKey, undefined)?.modelKey
 const richTextClientConfig = computed(() => {
   if (props.field.type !== 'rich-text' || !modelKey)
     return undefined
@@ -508,7 +506,7 @@ async function openRelationModal(mode: 'create' | 'update', lookupValue?: string
           class="w-full border border-muted rounded-md p-1"
           :attrs="inputAttrs"
           :client-config="richTextClientConfig"
-          :upload-target="uploadModelKey ? { modelKey: uploadModelKey, field: field.name } : undefined"
+          :upload-target="field.fileConfig?.modelKey ? { modelKey: field.fileConfig.modelKey, field: field.name } : undefined"
         />
 
         <Uploader

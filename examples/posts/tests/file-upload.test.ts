@@ -46,7 +46,7 @@ function status(...args: Parameters<typeof check>) {
 }
 
 beforeEach(() => {
-  config = { fileUploadRoles: [], defaultRoles: [], fileUploadMaxSize: 100 * MB, fileUploadExtraTypes: [], fileUploadRequireField: false }
+  config = { fileUploadRoles: [], defaultRoles: [], fileUploadMaxSize: 100 * MB, fileUploadExtraTypes: [], fileUploadRequireField: true }
 })
 
 afterAll(() => {
@@ -96,7 +96,12 @@ describe('uploads for a field', () => {
 })
 
 describe('uploads that name no field', () => {
-  it('use the app-wide limits', () => {
+  it('are refused by default', () => {
+    expect(status('a.png')).toBe(400)
+  })
+
+  it('use the app-wide limits without fileUploadRequireField', () => {
+    config.fileUploadRequireField = false
     expect(check('a.pdf', { prefix: 'content/' })).toEqual({ prefix: 'content/', fileType: 'application/pdf' })
     for (const name of ['a.html', 'a.HTM', 'a.js', 'a.xhtml', 'a.exe', 'a.png.html', 'a.png/', 'a.', 'noextension']) {
       expect(status(name), name).toBe(415)
@@ -106,6 +111,7 @@ describe('uploads that name no field', () => {
   })
 
   it('follow the runtime config', () => {
+    config.fileUploadRequireField = false
     config.fileUploadExtraTypes = '.zip, .psd'
     config.fileUploadMaxSize = 10
     expect(status('a.zip', { size: 10 })).toBe(200)
@@ -113,14 +119,8 @@ describe('uploads that name no field', () => {
     config.fileUploadMaxSize = '100MB'
     expect(status('a.zip', { size: 101 * MB })).toBe(413)
   })
-
-  it('are refused with fileUploadRequireField', () => {
-    config.fileUploadRequireField = true
-    expect(status('a.png')).toBe(400)
-    expect(status('a.png', { modelKey: 'posts', field: 'featuredImage' })).toBe(200)
-  })
 })
 
 it('refuses uploads without a size', () => {
-  expect(status('a.png', { size: null })).toBe(411)
+  expect(status('a.png', { modelKey: 'posts', field: 'featuredImage', size: null })).toBe(411)
 })

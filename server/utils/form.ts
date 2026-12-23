@@ -74,6 +74,8 @@ export interface FieldSpec {
     prefix?: string
     /** Max size is the maximum size of the file in bytes, e.g. 1024 * 1024 for 1MB */
     maxSize?: number
+    /** Set by AutoAdmin in form specs and sent with uploads, so the server can find this field. `json:<key>` for JSON resources. */
+    modelKey?: string
   }
   /** Relation fields only: limit and order the dropdown choices. Never sent to the browser. */
   choices?: RelationChoices
@@ -105,8 +107,6 @@ export interface FormSpec<T extends Table = Table> {
   warnOnUnsavedChanges?: boolean
   labelString?: string
   endpoint?: string
-  /** Sent with this form's uploads, so the server can apply the field's `fileConfig`. `json:<key>` for JSON resources. */
-  uploadModelKey?: string
   listTitle?: string
   canList?: boolean
   schema?: SzType
@@ -274,6 +274,15 @@ export function useDefinedFields(spec: FormSpec, cfg: AdminModelConfig) {
   }
   // `choices` holds server-side SQL and functions
   return definedFieldSpecs.map(({ choices: _choices, ...field }) => field)
+}
+
+export const uploadFieldTypes: FieldType[] = ['image', 'file', 'rich-text']
+
+/** Tells the upload fields of a form which model they belong to, for `checkFileUpload`. */
+export function addUploadModelKey(fields: FieldSpec[], modelKey: string): FieldSpec[] {
+  return fields.map(field => uploadFieldTypes.includes(field.type)
+    ? { ...field, fileConfig: { ...field.fileConfig, modelKey } }
+    : field)
 }
 
 /** Field overrides for JSON admin. */

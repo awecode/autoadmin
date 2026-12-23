@@ -34,6 +34,9 @@
         "rules": {},
         "fieldAttrs": {
           "class": "w-full"
+        },
+        "fileConfig": {
+          "modelKey": "posts"
         }
       },
       {
@@ -50,7 +53,8 @@
             ".webp"
           ],
           "prefix": "posts/",
-          "maxSize": 5242880
+          "maxSize": 5242880,
+          "modelKey": "posts"
         },
         "fieldAttrs": {
           "class": "w-1/3"
@@ -156,7 +160,6 @@
     "warnOnUnsavedChanges": false,
     "canList": true,
     "endpoint": "/api/autoadmin/posts",
-    "uploadModelKey": "posts",
     "listTitle": "Posts",
     "schema": {
       "type": "object",

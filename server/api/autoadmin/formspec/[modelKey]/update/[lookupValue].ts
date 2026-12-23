@@ -4,7 +4,7 @@ import { isModelAuditEnabled, isOwnedAuditTable } from '#layers/autoadmin/server
 import { getModelConfig } from '#layers/autoadmin/server/utils/autoadmin'
 import { buildBaseWhereContext, whereWithBaseWhere } from '#layers/autoadmin/server/utils/baseWhere'
 import { isDateOnlyColumn, isDateTimeColumn, isSQLiteTimestampColumn } from '#layers/autoadmin/server/utils/dialect'
-import { useDefinedFields, zodToFormSpec } from '#layers/autoadmin/server/utils/form'
+import { addUploadModelKey, useDefinedFields, zodToFormSpec } from '#layers/autoadmin/server/utils/form'
 import { useMetadataOnFormSpec } from '#layers/autoadmin/server/utils/metadata'
 import { resolveAbsoluteUrl, useAdminRegistry } from '#layers/autoadmin/server/utils/registry'
 import { addForeignKeysToFormSpec, addM2mRelationsToFormSpec, addO2mRelationsToFormSpec, getTableForeignKeys, parseM2mRelations } from '#layers/autoadmin/server/utils/relation'
@@ -134,7 +134,7 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const apiPrefix = config.public.autoadmin.apiPrefix
   specWithMetadata.endpoint = cfg.update.endpoint ?? `${apiPrefix}/${modelKey}/${lookupValue}`
-  specWithMetadata.uploadModelKey = modelKey
+  specWithMetadata.fields = addUploadModelKey(specWithMetadata.fields, modelKey)
   specWithMetadata.listTitle = cfg.list.title ?? cfg.label
   specWithMetadata.canList = getAllowedActions(event, { roles: cfg.roles }).list
   specWithMetadata.schema = zerialize(cfg.update.schema)

@@ -1,9 +1,7 @@
 import type { InjectionKey } from 'vue'
 
-/** Lets uploads know their form, and an upload hook read and write its other fields. */
+/** Lets an upload hook read and write other fields of the form it was uploaded in. */
 export interface AutoadminFormBridge {
-  /** The form's model, sent with uploads so the server can apply the field's `fileConfig`. */
-  modelKey?: string
   getFieldValue: (name: string) => unknown
   setFieldValue: (name: string, value: unknown) => void
 }

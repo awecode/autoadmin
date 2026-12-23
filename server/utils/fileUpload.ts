@@ -1,5 +1,6 @@
 import type { FieldSpec } from '#layers/autoadmin/server/utils/form'
 import type { H3Event } from 'h3'
+import { uploadFieldTypes } from '#layers/autoadmin/server/utils/form'
 import { jsonResourceKeyFromAuditModelKey } from '#layers/autoadmin/server/utils/jsonAudit'
 import { useJsonResourceRegistry } from '#layers/autoadmin/server/utils/jsonResourceRegistry'
 import { useAdminRegistry } from '#layers/autoadmin/server/utils/registry'
@@ -86,7 +87,7 @@ function getUploadField(event: H3Event, modelKey: string, name: string): FieldSp
   const definitions = [cfg.fields, cfg.update.formFields, 'create' in cfg ? cfg.create.formFields : undefined]
     .map(fields => (fields as (string | FieldSpec)[] | undefined)?.find(field => typeof field === 'object' && field.name === name) as FieldSpec | undefined)
   const field = defu({}, ...definitions) as Partial<FieldSpec>
-  if (!field.type || !['image', 'file', 'rich-text'].includes(field.type)) {
+  if (!field.type || !uploadFieldTypes.includes(field.type)) {
     throw refuse(400, `Field "${name}" does not accept uploads.`)
   }
   return field as FieldSpec

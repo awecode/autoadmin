@@ -23,8 +23,8 @@ export default defineNuxtConfig({
       fileUploadMaxSize: 100 * 1024 * 1024,
       /** Extensions to accept on top of the built-in list, e.g. `['.zip']`, for uploads without `fileConfig.accept`. */
       fileUploadExtraTypes: [] as string[],
-      /** Refuse uploads that do not name a registered upload field. Custom upload code must then send `modelKey` and `field`. */
-      fileUploadRequireField: false,
+      /** Refuse uploads that do not name a registered upload field. Custom upload code must send `modelKey` and `field`. */
+      fileUploadRequireField: true,
       /**
        * Who may use resources registered without `roles`. Empty → `['admin']`.
        * The default is not set here, because Nuxt joins arrays from layers and `admin` could then never be removed.

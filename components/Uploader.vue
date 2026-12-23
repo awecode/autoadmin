@@ -8,13 +8,13 @@ import { formBusInjectionKey, useFormField } from '@nuxt/ui/composables/useFormF
 const props = withDefaults(defineProps<{
   label: string
   name: string
-  /** The model `name` belongs to, so the server can apply the field's `fileConfig`. Only needed outside an AutoForm. */
-  modelKey?: string
   modelValue?: string | number | undefined | null
   config?: {
     accept?: string[]
     prefix?: string
     maxSize?: number
+    /** The model that `name` is a field of, sent with uploads. Already set in the `fileConfig` of a form spec. */
+    modelKey?: string
   }
   type?: 'file' | 'image'
   attrs?: Record<string, any>
@@ -178,9 +178,8 @@ async function handleFileChange(e: Event | undefined, droppedFile: undefined | F
       prefix: props.config?.prefix || '',
       fileName: file.name,
     })
-    const modelKey = props.modelKey ?? formBridge?.modelKey
-    if (modelKey) {
-      params.set('modelKey', modelKey)
+    if (props.config?.modelKey) {
+      params.set('modelKey', props.config.modelKey)
       params.set('field', props.name)
     }
     const controller = new AbortController()

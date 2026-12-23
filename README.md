@@ -397,16 +397,18 @@ A preview dialog is implemented for images, and files with extensions - `.pdf`, 
 
 ##### Uploads from your own pages
 
-AutoAdmin's forms and rich text editor tell the server which field a file is for, so its `fileConfig` applies. Do the same when you upload from a custom page. Uploads that name no field only get the app-wide limits.
+Every upload names the registered field it is for, and the server applies that field's `fileConfig`. Uploads that name no field are refused.
 
-- `<Uploader>` outside an `AutoForm`: pass `model-key`. Its `name` must be the field name.
-- `<EditorRichText>` outside an `AutoForm`: pass `:upload-target="{ modelKey, field }"`.
+AutoAdmin's forms do this for you. So do your own forms, if they pass the fields of AutoAdmin's form spec to `<AutoFormField>`, or a field's `fileConfig` and `name` to `<Uploader>`. Anywhere else, name the field yourself:
+
+- `<Uploader>`: add `modelKey` to `config`. Its `name` must be the field name.
+- `<EditorRichText>`: pass `:upload-target="{ modelKey, field }"`.
 - `uploadFile(file, prefix, { modelKey, field })` in editor extensions.
 - Your own request: `POST {apiPrefix}/file-upload?modelKey=posts&field=featuredImage&fileName=photo.jpg`, with the file as the body.
 
 Use `json:<key>` as the `modelKey` of a JSON resource. The user needs the `create` or `update` role on the model. For `image` and `file` fields the file is stored under the field's own `prefix`.
 
-Once all your pages do this, set `runtimeConfig.autoadmin.fileUploadRequireField` to `true` to refuse uploads that name no field.
+To accept uploads that name no field, set `runtimeConfig.autoadmin.fileUploadRequireField` to `false`. They only get the app-wide limits.
 
 When using file and image uploads, you need to configure object storage as described in the [Object Storage Configuration](#object-storage-configuration) section.
 
@@ -1644,7 +1646,7 @@ AutoAdmin can be configured using environment variables:
 | `NUXT_AUTOADMIN_FILE_UPLOAD_ROLES`    | Array of role strings (example: `["admin","editor"]`) allowed to upload files. Omit or empty → the default roles. | *(empty)*   |
 | `NUXT_AUTOADMIN_FILE_UPLOAD_MAX_SIZE` | Largest upload in bytes, for fields without `maxSize`                                                                            | `104857600` |
 | `NUXT_AUTOADMIN_FILE_UPLOAD_EXTRA_TYPES` | Extensions to accept on top of the [default ones](#file--image-uploads-fileconfig), separated by commas (example: `.zip,.psd`) | *(empty)*   |
-| `NUXT_AUTOADMIN_FILE_UPLOAD_REQUIRE_FIELD` | Set to `true` to refuse uploads that name no registered field. [Guide ↗](#uploads-from-your-own-pages)                       | `false`     |
+| `NUXT_AUTOADMIN_FILE_UPLOAD_REQUIRE_FIELD` | Set to `false` to accept uploads that name no registered field. [Guide ↗](#uploads-from-your-own-pages)                     | `true`      |
 | `NUXT_AUTOADMIN_DEFAULT_ROLES`        | Roles with full access to resources registered without `roles`, separated by commas. [Guide ↗](docs/authentication.md)            | `admin`     |
 | `NUXT_AUTOADMIN_ALLOW_UNAUTHENTICATED` | Set to `true` to open resources registered without `roles`, and file uploads, to everyone. [Guide ↗](docs/authentication.md#no-login) | `false`     |
 | `NUXT_AUTOADMIN_CLOUDFLARE_ACCESS_TEAM_DOMAIN` | Your Cloudflare Access team address. [Guide ↗](docs/authentication.md#cloudflare-access)                                | *(empty)*   |
