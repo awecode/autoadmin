@@ -542,6 +542,33 @@ Toggles the visibility of the "Create New" button on the list page.
 `title: string` (Default: Table Name as Title Case) -
 Page heading and document title for list page.
 
+### Custom Cells (`cell`)
+
+Use `cell` to control how a column looks. Cells run in the browser, so register them with `useAdminClient` in a Nuxt plugin.
+
+```ts
+// app/plugins/admin.ts
+import { useAdminClient } from '#layers/autoadmin/composables/adminClient'
+import { h } from 'vue'
+
+export default defineNuxtPlugin(() => {
+  const { register } = useAdminClient()
+
+  register('posts', {
+    list: {
+      fields: [
+        // Text
+        { field: 'views', cell: ({ row }) => `${row.original.views} views` },
+        // Formatting, links and components
+        { field: 'title', cell: ({ row }) => h('b', row.original.title) },
+      ],
+    },
+  })
+})
+```
+
+A string is shown as text, so HTML tags in it are not rendered. Use `h()` for formatting. To render raw HTML, return `h('div', { innerHTML: html })`, and only with HTML you trust. Never build it from values that users can enter.
+
 ## Form Configuration (create, update, formFields)
 
 Control the fields and behavior of create and update forms using the `create`, `update`, and `formFields` options.

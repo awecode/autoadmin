@@ -466,7 +466,7 @@ const CellRenderer = defineComponent({
       const value = result.value
 
       if (typeof value === 'string') {
-        return h('div', { innerHTML: value })
+        return h('div', value)
       }
       else if (typeof value === 'object' && value?.__v_isVNode) {
         return value

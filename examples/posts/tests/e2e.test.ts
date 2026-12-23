@@ -104,6 +104,18 @@ describe('users', async () => {
     await page.waitForURL(url('/admin/users'))
     await rowWith(page, 'User 1E').waitFor()
   })
+
+  it('should show text from a custom cell as text, not as HTML', async () => {
+    await $fetch('/api/autoadmin/users', {
+      method: 'POST',
+      body: { name: '<b class="from-name">Bold</b> 2E', email: 'user2e@example.com' },
+    })
+    const page = await openPage('/admin/users')
+    const row = rowWith(page, 'user2e@example.com')
+    await row.waitFor()
+    expect(await row.textContent()).toContain('<b class="from-name">Bold</b> 2E (')
+    expect(await page.locator('.from-name').count()).toBe(0)
+  })
 }, 50000)
 
 describe('posts', async () => {

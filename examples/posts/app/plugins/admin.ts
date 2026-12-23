@@ -14,4 +14,14 @@ export default defineNuxtPlugin(() => {
       ],
     },
   })
+  register('users', {
+    list: {
+      fields: [
+        {
+          field: 'name',
+          cell: ({ row }) => `${row.original.name} (${row.original.role ?? 'no role'})`,
+        },
+      ],
+    },
+  })
 })
