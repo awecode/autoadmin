@@ -75,16 +75,9 @@ describe('audit logs', () => {
       },
     })
 
-    // List omits bulky JSON columns; load detail for changes/meta assertions.
-    const logs = await $fetch<{ results: Array<{
-      id: number
-      action: string
-      modelKey: string
-      lookupValue: string | null
-    }> }>(`${apiPrefix}/audit-logs?size=50`)
-
-    const postLogSummaries = logs.results.filter(row => row.modelKey === 'posts')
-    const postLogs = await Promise.all(postLogSummaries.map(async (row) => {
+    // List shows labels and omits bulky JSON columns; load detail for the raw values.
+    const logs = await $fetch<{ results: { id: number }[] }>(`${apiPrefix}/audit-logs?size=50&modelKey=posts`)
+    const postLogs = await Promise.all(logs.results.map(async (row) => {
       return await $fetch<{
         id: number
         action: string
@@ -144,9 +137,9 @@ describe('audit logs', () => {
       },
     })
 
-    const after = await $fetch<{ results: { id: number, modelKey: string }[] }>(`${apiPrefix}/audit-logs?size=200`)
-    const tagLogs = after.results.filter(row => row.modelKey === 'tags')
-    expect(tagLogs.length).toBe(0)
+    const after = await $fetch<{ results: { id: number }[] }>(`${apiPrefix}/audit-logs?size=200`)
+    const tagLogs = await $fetch<{ results: { id: number }[] }>(`${apiPrefix}/audit-logs?size=200&modelKey=tags`)
+    expect(tagLogs.results.length).toBe(0)
     expect(after.results.length).toBe(beforeCount)
   })
 })

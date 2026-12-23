@@ -2,13 +2,38 @@ import { $fetch, createPage, setup, url } from '@nuxt/test-utils/e2e'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { resetDatabase } from './helpers/resetDatabase'
 
+type Page = Awaited<ReturnType<typeof createPage>>
+
 await setup({
   host: 'http://localhost:3000',
 })
 
 beforeAll(async () => {
   await resetDatabase()
-})
+  // On a cold dev server, Vite finds new dependencies on the first visit and reloads the page.
+  // Visit a list and the forms once, so that does not happen in the middle of a test.
+  const page = await createPage()
+  for (const path of ['/admin/tags', '/admin/tags/create', '/admin/posts/create']) {
+    await page.goto(url(path), { waitUntil: 'networkidle' })
+  }
+  await page.close()
+}, 60000)
+
+async function openPage(path: string) {
+  const page = await createPage()
+  await page.goto(url(path), { waitUntil: 'hydration' })
+  return page
+}
+
+async function expectTitle(page: Page, ...parts: string[]) {
+  for (const part of parts) {
+    await expect.poll(() => page.title(), { timeout: 15000 }).toContain(part)
+  }
+}
+
+function rowWith(page: Page, text: string) {
+  return page.locator(`tr:has(td:has-text("${text}"))`).first()
+}
 
 describe('index', async () => {
   it('should use custom title', async () => {
@@ -16,189 +41,81 @@ describe('index', async () => {
     expect(html).toContain('Autoadmin Example')
   })
   it('should list all models', async () => {
-    const page = await createPage()
-    await page.goto(url('/admin/'), { waitUntil: 'domcontentloaded' })
-    // there must be 4 spans with text: Categories, Users, Posts, Tags
-    const spans = await page.$$('span')
-    const spanTexts = await Promise.all(spans.map((span: { textContent: () => any }) => span.textContent()))
-    expect(spans.length).toBeGreaterThanOrEqual(4)
-    expect(spanTexts).toContain('Categories')
-    expect(spanTexts).toContain('Users')
-    expect(spanTexts).toContain('Posts')
-    expect(spanTexts).toContain('Tags')
+    const page = await openPage('/admin/')
+    for (const model of ['Categories', 'Users', 'Posts', 'Tags']) {
+      await page.locator('span', { hasText: new RegExp(`^${model}$`) }).first().waitFor()
+    }
   })
-})
+}, 50000)
 
 describe('list', async () => {
   it('should have correct page title', async () => {
-    const page = await createPage()
-    await page.goto(url('/admin/tags'))
-    const pageTitle = await page.title()
-    expect(pageTitle).toContain('Tags')
+    const page = await openPage('/admin/tags')
+    await expectTitle(page, 'Tags')
   })
-})
+}, 50000)
 
 describe('tags', async () => {
   it('should create tag', async () => {
-    const page = await createPage()
-    await page.goto(url('/admin/tags'), { waitUntil: 'hydration' })
-    // Delete Tag 1 and Tag 2 if they exist
-    for (const tagName of ['Tag 1E', 'Tag 2E']) {
-      const deleteButton = await page.$(`tr:has(td:has-text("${tagName}")) button[aria-label="Delete"]`)
-      if (deleteButton) {
-        await deleteButton.click()
-        // wait for dialog to open
-        await page.waitForTimeout(1000)
-        // find button with text Delete inside the dialog
-        const confirmDelete = await page.$('[data-dismissable-layer] button[aria-label="Delete"]')
-        expect(confirmDelete).toBeTruthy()
-        if (confirmDelete) {
-          await confirmDelete.click()
-          // wait for deletion to complete
-          await page.waitForTimeout(1000)
-        }
-      }
-    }
-
-    const createButton = await page.$('span:has-text("Add")')
-    expect(createButton).toBeDefined()
-    await createButton?.click()
-    await page.waitForTimeout(1000)
-    // Page must be ready by now, check title and url
-    const pageTitle = await page.title()
-    expect(pageTitle).toContain('Tag')
-    expect(pageTitle).toContain('Create')
-    const pagePath = await page.url()
-    expect(pagePath).toBe(url('/admin/tags/create'))
-    const submitButton = await page.$('button:has-text("Create")')
-    expect(submitButton).toBeTruthy()
-    await submitButton?.click()
+    const page = await openPage('/admin/tags')
+    await page.locator('span:has-text("Add")').first().click()
+    await page.waitForURL(url('/admin/tags/create'))
+    await expectTitle(page, 'Tag', 'Create')
 
     // should not submit because of validation errors
-    const pagePath2 = await page.url()
-    expect(pagePath2).toBe(url('/admin/tags/create'))
+    const submitButton = page.locator('button:has-text("Create")').first()
+    await submitButton.click()
+    expect(page.url()).toBe(url('/admin/tags/create'))
 
-    // set name to "Tag 1"
-    const nameInput = await page.$('input[name="name"]')
-    expect(nameInput).toBeTruthy()
-    await nameInput?.fill('Tag 1E')
+    await page.locator('input[name="name"]').fill('Tag 1E')
     await page.keyboard.press('Tab')
-    await submitButton?.click()
+    await submitButton.click()
 
-    await page.waitForTimeout(1000)
-    const pagePath3 = await page.url()
-    expect(pagePath3).toBe(url('/admin/tags'))
-
-    // find tr with "Tag 1" text inside second td
-    const tr = await page.$('tr:has(td:has-text("Tag 1E"))')
-    expect(tr).toBeTruthy()
-  }, 50000)
+    await page.waitForURL(url('/admin/tags'))
+    await rowWith(page, 'Tag 1E').waitFor()
+  })
 
   it('should update tag', async () => {
-    const page = await createPage()
-    await page.goto(url('/admin/tags'), { waitUntil: 'hydration' })
-    // find tr with "Tag 1" text inside second td
-    const tr = await page.$('tr:has(td:has-text("Tag 1E"))')
-    expect(tr).toBeTruthy()
-    // find button with text Edit inside a td of a tr that has "Tag 1" text inside second td of the same tr
-    const editButton = await page.$('tr:has(td:has-text("Tag 1E")) button[aria-label="Edit"]')
-    expect(editButton).toBeTruthy()
-    await editButton?.click()
-    await page.waitForTimeout(1000)
-    const pageTitle = await page.title()
-    expect(pageTitle).toContain('Tag')
-    expect(pageTitle).toContain('Update')
-    const nameInput = await page.$('input[name="name"]')
-    expect(nameInput).toBeTruthy()
-    await nameInput?.fill('Tag 2E')
+    const page = await openPage('/admin/tags')
+    await rowWith(page, 'Tag 1E').locator('button[aria-label="Edit"]').click()
+    await expectTitle(page, 'Tag', 'Update')
+
+    await page.locator('input[name="name"]').fill('Tag 2E')
     await page.keyboard.press('Tab')
-    const submitButton = await page.$('button:has-text("Update")')
-    expect(submitButton).toBeTruthy()
-    await submitButton?.click()
+    await page.locator('button:has-text("Update")').first().click()
 
-    await page.waitForTimeout(1000)
-    const pagePath3 = await page.url()
-    expect(pagePath3).toBe(url('/admin/tags'))
-
-    // find tr with "Tag 2" text inside second td
-    const tr2 = await page.$('tr:has(td:has-text("Tag 2E"))')
-    expect(tr2).toBeTruthy()
+    await page.waitForURL(url('/admin/tags'))
+    await rowWith(page, 'Tag 2E').waitFor()
   })
 }, 50000)
 
 describe('users', async () => {
   it('should create user', async () => {
-    const page = await createPage()
-    await page.goto(url('/admin/users'), { waitUntil: 'hydration' })
-    // Delete User 1 if it exists
-    const deleteButton = await page.$('tr:has(td:has-text("User 1E")) button[aria-label="Delete"]')
-    if (deleteButton) {
-      await deleteButton.click()
-      await page.waitForTimeout(1000)
-      const confirmDelete = await page.$('[data-dismissable-layer] button[aria-label="Delete"]')
-      expect(confirmDelete).toBeTruthy()
-      if (confirmDelete) {
-        await confirmDelete.click()
-        await page.waitForTimeout(1000)
-      }
-    }
-    const addButton = await page.$('span:has-text("Add")')
-    expect(addButton).toBeTruthy()
-    await addButton?.click()
-    await page.waitForTimeout(1000)
-    const pageTitle = await page.title()
-    expect(pageTitle).toContain('User')
-    expect(pageTitle).toContain('Create')
-    const pagePath = await page.url()
-    expect(pagePath).toBe(url('/admin/users/create'))
-    const submitButton = await page.$('button:has-text("Create")')
-    expect(submitButton).toBeTruthy()
-    const nameInput = await page.$('input[name="name"]')
-    expect(nameInput).toBeTruthy()
-    await nameInput?.fill('User 1E')
-    const emailInput = await page.$('input[name="email"]')
-    expect(emailInput).toBeTruthy()
-    await emailInput?.fill('user1e@example.com')
+    const page = await openPage('/admin/users')
+    await page.locator('span:has-text("Add")').first().click()
+    await page.waitForURL(url('/admin/users/create'))
+    await expectTitle(page, 'User', 'Create')
+
+    await page.locator('input[name="name"]').fill('User 1E')
+    await page.locator('input[name="email"]').fill('user1e@example.com')
     await page.keyboard.press('Tab')
-    await submitButton?.click()
+    await page.locator('button:has-text("Create")').first().click()
 
-    await page.waitForTimeout(1000)
-    const pagePath3 = await page.url()
-    expect(pagePath3).toBe(url('/admin/users'))
-
-    // find tr with "User 1" text inside second td
-    const tr = await page.$('tr:has(td:has-text("User 1E"))')
-    expect(tr).toBeTruthy()
+    await page.waitForURL(url('/admin/users'))
+    await rowWith(page, 'User 1E').waitFor()
   })
 }, 50000)
 
 describe('posts', async () => {
   it('should create a post', async () => {
-    const page = await createPage()
-    await page.goto(url('/admin/posts'), { waitUntil: 'hydration' })
-    // find button with text Add inside a span of a tr that has "Posts" text inside first td of the same tr
-    const addButton = await page.$('span:has-text("Add")')
-    expect(addButton).toBeTruthy()
-    await addButton?.click()
-    await page.waitForTimeout(1000)
-    const pageTitle = await page.title()
-    expect(pageTitle).toContain('Post')
-    expect(pageTitle).toContain('Create')
-    const pagePath = await page.url()
-    expect(pagePath).toBe(url('/admin/posts/create'))
-    const submitButton = await page.$('button:has-text("Create")')
-    expect(submitButton).toBeTruthy()
+    const page = await openPage('/admin/posts')
+    await page.locator('span:has-text("Add")').first().click()
+    await page.waitForURL(url('/admin/posts/create'))
+    await expectTitle(page, 'Post', 'Create')
+    await page.locator('button:has-text("Create")').first().waitFor()
 
-    // set title to "Post 1"
-    const titleInput = await page.$('input[name="title"]')
-    expect(titleInput).toBeTruthy()
-    await titleInput?.fill('Post 1E')
-
-    const slugInput = await page.$('input[name="slug"]')
-    expect(slugInput).toBeTruthy()
-    await slugInput?.fill('post-1e')
-
-    const publishedAtDatePickerButton = await page.$('button:has-text("Pick a date")')
-    expect(publishedAtDatePickerButton).toBeTruthy()
-  }, 50000)
-})
+    await page.locator('input[name="title"]').fill('Post 1E')
+    await page.locator('input[name="slug"]').fill('post-1e')
+    await page.locator('button:has-text("Pick a date")').first().waitFor()
+  })
+}, 50000)
