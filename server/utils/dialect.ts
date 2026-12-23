@@ -114,13 +114,17 @@ export function buildTextSearchCondition(column: AnyColumn, value: string): SQL 
   return like(column, pattern)
 }
 
+function quoteIdentifier(name: string) {
+  return `"${name.replaceAll('"', '""')}"`
+}
+
 export function buildAggregateExpression(
   fn: string,
   colName: string,
   key: string,
 ): SQL<number> {
-  const q = `"${colName}"`
-  const qk = `"${key}"`
+  const q = quoteIdentifier(colName)
+  const qk = quoteIdentifier(key)
   if (fn === 'count') {
     return sql<number>`${sql.raw(
       `CAST(SUM(CASE WHEN ${q} IS NOT NULL AND CAST(${q} AS TEXT) NOT IN ('', '0', 'false') THEN 1 ELSE 0 END) OVER () AS INTEGER) AS ${qk}`,
