@@ -26,24 +26,47 @@ Built with [Nuxt](https://nuxt.com/), [Drizzle](https://orm.drizzle.team/), [Nux
 
 *Requirements: a Nuxt project with Drizzle configured and a supported Drizzle schema.* (Drizzle v1 RC support is being worked in [drizzlev1](https://github.com/awecode/autoadmin/tree/drizzlev1) branch.)
 
-**1. Add AutoAdmin as a layer** in your `nuxt.config.ts`:
+**1. Add AutoAdmin as a layer** in your `nuxt.config.ts`, pinned to the latest [release tag](https://github.com/awecode/autoadmin/tags):
 
 ```ts
 export default defineNuxtConfig({
   extends: [
-    ['github:awecode/autoadmin', { install: true }],
+    ['github:awecode/autoadmin#v1.7.0', { install: true }],
   ],
 })
 ```
 
-Alternatively, download the layer into your project's `layers` directory:
+Always keep the tag. Without it, any new build can pull in a newer version.
+
+Or install it through `package.json`, so your lockfile holds the exact commit and its dependencies are installed with yours:
 
 ```bash
-npx -y giget gh:awecode/autoadmin layers/autoadmin
+pnpm add 'github:awecode/autoadmin#v1.7.0'
+```
+
+```ts
+export default defineNuxtConfig({
+  extends: ['nuxt-autoadmin'],
+})
+```
+
+<details>
+<summary>Copying the layer into your project (not recommended)</summary>
+
+A copy gets no updates or security fixes until you replace it by hand, and local changes make that harder. Only do this if you must change AutoAdmin itself.
+
+```bash
+npx -y giget 'gh:awecode/autoadmin#v1.7.0' layers/autoadmin
 rm -rf layers/autoadmin/examples
 npx -y nypm add @awecode/autoadmin@file:layers/autoadmin
 npx -y nypm install
 ```
+
+With pnpm, skip the two `nypm` commands. Add `layers/*` to `packages` in `pnpm-workspace.yaml` and run `pnpm install`.
+
+Nuxt loads everything in `layers/` by itself, so `extends` is not needed.
+
+</details>
 
 **2. Configure the database connection** with the `NUXT_DATABASE_URL` environment variable:
 
